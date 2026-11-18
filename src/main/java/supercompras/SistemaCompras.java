@@ -37,12 +37,7 @@ public class SistemaCompras {
         Mercado vencedor = cotacao.vencedor();
         Map<String, BigDecimal> melhorPrecos = cotacao.melhorPrecos();
         // compra
-        String protocolo = null;
-        try {
-            protocolo = vencedor.comprar(lote, melhorPrecos);
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+        String protocolo = comprarNoVencedor(vencedor, lote, melhorPrecos);
         ResultadoRodada r = new ResultadoRodada();
         r.mercadoVencedor = vencedor.nome();
         r.protocolo = protocolo;
@@ -131,5 +126,15 @@ public class SistemaCompras {
             }
         }
         return new Cotacao(vencedor, melhorPrecos);
+    }
+
+    private String comprarNoVencedor(Mercado vencedor, Map<String, Integer> lote, Map<String, BigDecimal> melhorPrecos) {
+        String protocolo = null;
+        try {
+            protocolo = vencedor.comprar(lote, melhorPrecos);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return protocolo;
     }
 }
