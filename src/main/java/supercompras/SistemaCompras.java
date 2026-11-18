@@ -41,11 +41,7 @@ public class SistemaCompras {
         ResultadoRodada r = new ResultadoRodada();
         r.mercadoVencedor = vencedor.nome();
         r.protocolo = protocolo;
-        BigDecimal freteLote = null;
-        try {
-            freteLote = vencedor.frete(lote);
-        } catch (Exception e) {
-        }
+        BigDecimal freteLote = pedirFrete(vencedor, lote);
         double totalLote = 0;
         // divide entre os compradores
         for (String c : listas.keySet()) {
@@ -136,5 +132,14 @@ public class SistemaCompras {
             e.printStackTrace();
         }
         return protocolo;
+    }
+
+    private BigDecimal pedirFrete(Mercado vencedor, Map<String, Integer> lote) {
+        BigDecimal freteLote = null;
+        try {
+            freteLote = vencedor.frete(lote);
+        } catch (Exception e) {
+        }
+        return freteLote;
     }
 }
