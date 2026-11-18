@@ -42,33 +42,8 @@ public class SistemaCompras {
         r.mercadoVencedor = vencedor.nome();
         r.protocolo = protocolo;
         BigDecimal freteLote = pedirFrete(vencedor, lote);
-        double totalLote = 0;
         // divide entre os compradores
-        for (String c : listas.keySet()) {
-            Map<String, Integer> l = listas.get(c);
-            Pedido p = new Pedido();
-            p.setId(protocolo + "-" + c);
-            p.setCompradorId(c);
-            p.setMercado(vencedor.nome());
-            p.setProtocolo(protocolo);
-            p.setItens(l);
-            double sub = 0;
-            Map<String, BigDecimal> valores = new HashMap<>();
-            for (String sku : l.keySet()) {
-                double v = melhorPrecos.get(sku).doubleValue() * l.get(sku);
-                v = Math.round(v * 100) / 100.0;
-                valores.put(sku, BigDecimal.valueOf(v));
-                sub += v;
-            }
-            p.setValoresPorSku(valores);
-            p.setSubtotal(BigDecimal.valueOf(sub));
-            double f = freteLote.doubleValue() / listas.size();
-            p.setFrete(BigDecimal.valueOf(Math.round(f * 100) / 100.0));
-            p.setTotal(BigDecimal.valueOf(Math.round((sub + f) * 100) / 100.0));
-            totalLote += sub + f;
-            r.pedidos.add(p);
-            repo.salvar(p);
-        }
+        double totalLote = fracionarESalvar(r, vencedor, protocolo, melhorPrecos, freteLote);
         r.totalLote = BigDecimal.valueOf(Math.round(totalLote * 100) / 100.0);
         listas.clear();
         return r;
@@ -141,5 +116,36 @@ public class SistemaCompras {
         } catch (Exception e) {
         }
         return freteLote;
+    }
+
+    private double fracionarESalvar(ResultadoRodada r, Mercado vencedor, String protocolo,
+            Map<String, BigDecimal> melhorPrecos, BigDecimal freteLote) {
+        double totalLote = 0;
+        for (String c : listas.keySet()) {
+            Map<String, Integer> l = listas.get(c);
+            Pedido p = new Pedido();
+            p.setId(protocolo + "-" + c);
+            p.setCompradorId(c);
+            p.setMercado(vencedor.nome());
+            p.setProtocolo(protocolo);
+            p.setItens(l);
+            double sub = 0;
+            Map<String, BigDecimal> valores = new HashMap<>();
+            for (String sku : l.keySet()) {
+                double v = melhorPrecos.get(sku).doubleValue() * l.get(sku);
+                v = Math.round(v * 100) / 100.0;
+                valores.put(sku, BigDecimal.valueOf(v));
+                sub += v;
+            }
+            p.setValoresPorSku(valores);
+            p.setSubtotal(BigDecimal.valueOf(sub));
+            double f = freteLote.doubleValue() / listas.size();
+            p.setFrete(BigDecimal.valueOf(Math.round(f * 100) / 100.0));
+            p.setTotal(BigDecimal.valueOf(Math.round((sub + f) * 100) / 100.0));
+            totalLote += sub + f;
+            r.pedidos.add(p);
+            repo.salvar(p);
+        }
+        return totalLote;
     }
 }
