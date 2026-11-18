@@ -31,17 +31,7 @@ public class SistemaCompras {
     public ResultadoRodada fecharRodada() {
         contador++;
         // junta todas as listas
-        Map<String, Integer> lote = new TreeMap<>();
-        for (String c : listas.keySet()) {
-            Map<String, Integer> l = listas.get(c);
-            for (String sku : l.keySet()) {
-                if (lote.containsKey(sku)) {
-                    lote.put(sku, lote.get(sku) + l.get(sku));
-                } else {
-                    lote.put(sku, l.get(sku));
-                }
-            }
-        }
+        Map<String, Integer> lote = agruparLote();
         // pede cotacao pra todo mundo
         Mercado vencedor = null;
         double melhorTotal = 999999999;
@@ -115,5 +105,20 @@ public class SistemaCompras {
         r.totalLote = BigDecimal.valueOf(Math.round(totalLote * 100) / 100.0);
         listas.clear();
         return r;
+    }
+
+    private Map<String, Integer> agruparLote() {
+        Map<String, Integer> lote = new TreeMap<>();
+        for (String c : listas.keySet()) {
+            Map<String, Integer> l = listas.get(c);
+            for (String sku : l.keySet()) {
+                if (lote.containsKey(sku)) {
+                    lote.put(sku, lote.get(sku) + l.get(sku));
+                } else {
+                    lote.put(sku, l.get(sku));
+                }
+            }
+        }
+        return lote;
     }
 }
