@@ -15,4 +15,9 @@ public class IdentificadorCompradorTest {
     public void compradorRejeitaIdentificadorComInicialMaiúscula() {
         new Comprador("Ana");
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void compradorRejeitaIdentificadorComMenosDeTresCaracteres() {
+        new Comprador("fu");
+    }
 }
