@@ -26,4 +26,9 @@ public class IdentificadorCompradorTest {
         String identificador = "a".repeat(31);
         new Comprador(identificador);
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void compradorRejeitaIdentificadorComEspaços() {
+        new Comprador("ana maria");
+    }
 }
