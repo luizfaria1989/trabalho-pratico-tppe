@@ -20,4 +20,10 @@ public class IdentificadorCompradorTest {
     public void compradorRejeitaIdentificadorComMenosDeTresCaracteres() {
         new Comprador("fu");
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void compradorRejeitaIdentificadorComMaisDeTrintaCaracteres() {
+        String identificador = "a".repeat(31);
+        new Comprador(identificador);
+    }
 }
