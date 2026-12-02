@@ -10,4 +10,9 @@ public class IdentificadorCompradorTest {
 
         assertEquals("ana", comprador.id());
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void compradorRejeitaIdentificadorComInicialMaiúscula() {
+        new Comprador("Ana");
+    }
 }
