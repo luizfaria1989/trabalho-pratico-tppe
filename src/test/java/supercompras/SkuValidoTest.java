@@ -45,4 +45,9 @@ public class SkuValidoTest {
     public void skuRejeitaValorNulo() {
         new Sku(null);
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void skuRejeitaValorVazio() {
+        new Sku("");
+    }
 }
