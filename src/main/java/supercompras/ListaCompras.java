@@ -11,6 +11,13 @@ public final class ListaCompras {
         if (entrada == null || entrada.isEmpty() || entrada.size() > 20) {
             throw new EntradaInvalidaException("Lista inválida");
         }
+        for (Map.Entry<String, Integer> item : entrada.entrySet()) {
+            String codigoSku = item.getKey();
+
+            if (codigoSku == null) {
+                throw new EntradaInvalidaException("Lista inválida");
+            }
+        }
 
         return new ListaCompras();
     }
