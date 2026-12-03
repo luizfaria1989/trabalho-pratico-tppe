@@ -10,4 +10,9 @@ public class SkuValidoTest {
 
         assertEquals("LEI-1234", sku.valor());
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void skuRejeitaValorComMenosDeTresLetras() {
+        new Sku("LE-1234");
+    }
 }
