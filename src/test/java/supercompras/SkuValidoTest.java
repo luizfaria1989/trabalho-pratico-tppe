@@ -8,6 +8,6 @@ public class SkuValidoTest {
     public void skuAceitaIdentificadorValido() {
         Sku sku = new Sku("LEI-1234");
 
-        assertEquals("LEI-1234", sku.id());
+        assertEquals("LEI-1234", sku.valor());
     }
 }
