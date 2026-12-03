@@ -5,7 +5,7 @@ import org.junit.Test;
 
 public class SkuValidoTest {
     @Test
-    public void skuAceitaIdentificadorValido() {
+    public void skuAceitaValorValido() {
         Sku sku = new Sku("LEI-1234");
 
         assertEquals("LEI-1234", sku.valor());
