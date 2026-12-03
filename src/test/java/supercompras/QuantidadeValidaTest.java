@@ -11,6 +11,13 @@ public class QuantidadeValidaTest {
         assertEquals(1, quantidade.valor());
     }
 
+    @Test
+    public void quantidadeAceitaValor999() {
+        Quantidade quantidade = new Quantidade(999);
+
+        assertEquals(999, quantidade.valor());
+    }
+
     @Test(expected = EntradaInvalidaException.class)
     public void quantidadeRejeitaValorNegativo() {
         new Quantidade(-1);
