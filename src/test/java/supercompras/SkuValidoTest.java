@@ -40,4 +40,9 @@ public class SkuValidoTest {
     public void skuRejeitaValorSemHifen() {
         new Sku("LEI1234");
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void skuRejeitaValorNulo() {
+        new Sku(null);
+    }
 }
