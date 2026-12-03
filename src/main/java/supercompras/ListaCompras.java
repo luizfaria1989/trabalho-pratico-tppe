@@ -8,7 +8,7 @@ public final class ListaCompras {
     }
 
     public static ListaCompras validar(Map<String, Integer> entrada) {
-        if (entrada == null || entrada.isEmpty()) {
+        if (entrada == null || entrada.isEmpty() || entrada.size() > 20) {
             throw new EntradaInvalidaException("Lista inválida");
         }
 
