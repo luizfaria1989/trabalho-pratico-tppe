@@ -1,0 +1,13 @@
+package supercompras;
+
+import static org.junit.Assert.assertEquals;
+import org.junit.Test;
+
+public class QuantidadeValidaTest {
+    @Test
+    public void quantidadeAceitaValorValido() {
+        Quantidade quantidade = new Quantidade(1);
+
+        assertEquals(1, quantidade.valor());
+    }
+}
