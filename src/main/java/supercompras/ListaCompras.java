@@ -13,8 +13,12 @@ public final class ListaCompras {
         }
         for (Map.Entry<String, Integer> item : entrada.entrySet()) {
             String codigoSku = item.getKey();
+            Integer quantidade = item.getValue();
 
             if (codigoSku == null) {
+                throw new EntradaInvalidaException("Lista inválida");
+            }
+            if (quantidade == null) {
                 throw new EntradaInvalidaException("Lista inválida");
             }
         }
