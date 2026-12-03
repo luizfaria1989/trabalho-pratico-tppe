@@ -15,4 +15,9 @@ public class QuantidadeValidaTest {
     public void quantidadeRejeitaValorNegativo() {
         new Quantidade(-1);
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void quantidadeRejeitaValorZero() {
+        new Quantidade(0);
+    }
 }
