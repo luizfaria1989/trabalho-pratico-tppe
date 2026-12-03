@@ -20,4 +20,9 @@ public class QuantidadeValidaTest {
     public void quantidadeRejeitaValorZero() {
         new Quantidade(0);
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void quantidadeRejeitaValorMaiorQue999() {
+        new Quantidade(1000);
+    }
 }
