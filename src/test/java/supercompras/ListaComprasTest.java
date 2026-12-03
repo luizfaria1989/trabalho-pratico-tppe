@@ -72,4 +72,13 @@ public class ListaComprasTest {
 
         ListaCompras.validar(mapa);
     }
+
+    @Test
+    public void listaAceitaMapaComUmItem() {
+        Map<String, Integer> mapa = Map.ofEntries(
+                Map.entry("LEI-1234", 1)
+        );
+
+        ListaCompras.validar(mapa);
+    }
 }
