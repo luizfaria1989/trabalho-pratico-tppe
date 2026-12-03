@@ -5,7 +5,7 @@ import org.junit.Test;
 
 public class QuantidadeValidaTest {
     @Test
-    public void quantidadeAceitaValorValido() {
+    public void quantidadeAceitaValorUm() {
         Quantidade quantidade = new Quantidade(1);
 
         assertEquals(1, quantidade.valor());
