@@ -15,4 +15,9 @@ public class SkuValidoTest {
     public void skuRejeitaValorComMenosDeTresLetras() {
         new Sku("LE-1234");
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void skuRejeitaValorComMaisDeTresLetras() {
+        new Sku("LEIT-1234");
+    }
 }
