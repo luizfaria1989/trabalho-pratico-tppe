@@ -36,4 +36,9 @@ public class IdentificadorCompradorTest {
     public void compradorRejeitaIdentificadorComMaiúsculasNoMeio() {
         new Comprador("anaMaria");
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void compradorRejeitaIdentificadorNulo() {
+        new Comprador(null);
+    }
 }
