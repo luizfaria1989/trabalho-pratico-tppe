@@ -35,4 +35,9 @@ public class SkuValidoTest {
     public void skuRejeitaValorComLetrasMinusculas() {
         new Sku("Lei-1234");
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void skuRejeitaValorSemHifen() {
+        new Sku("LEI1234");
+    }
 }
