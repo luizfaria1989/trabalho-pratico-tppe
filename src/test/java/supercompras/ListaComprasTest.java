@@ -89,4 +89,12 @@ public class ListaComprasTest {
 
         ListaCompras.validar(mapa);
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void listaRejeitaValorNulo() {
+        Map<String, Integer> mapa = new java.util.HashMap<>();
+        mapa.put("LEI-1234", null);
+
+        ListaCompras.validar(mapa);
+    }
 }
