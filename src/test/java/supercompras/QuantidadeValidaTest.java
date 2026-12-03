@@ -10,4 +10,9 @@ public class QuantidadeValidaTest {
 
         assertEquals(1, quantidade.valor());
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void quantidadeRejeitaValorNegativo() {
+        new Quantidade(-1);
+    }
 }
