@@ -102,4 +102,9 @@ public class ListaComprasTest {
     public void listaRejeitaSkuInvalido() {
         ListaCompras.validar(Map.of("lei-1234", 1));
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void listaRejeitaQuantidadeInvalida() {
+        ListaCompras.validar(Map.of("LEI-1234", 1000));
+    }
 }
