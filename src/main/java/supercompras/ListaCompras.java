@@ -28,6 +28,8 @@ public final class ListaCompras {
             if (codigoSku == null || quantidade == null) {
                 throw new EntradaInvalidaException("Lista inválida");
             }
+
+            new Sku(codigoSku);
         }
     }
 }
