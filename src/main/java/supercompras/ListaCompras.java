@@ -30,6 +30,7 @@ public final class ListaCompras {
             }
 
             new Sku(codigoSku);
+            new Quantidade(quantidade);
         }
     }
 }
