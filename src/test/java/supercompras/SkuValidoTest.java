@@ -52,6 +52,11 @@ public class SkuValidoTest {
     }
 
     @Test(expected = EntradaInvalidaException.class)
+    public void skuRejeitaValorComQuebraDeLinha() {
+        new Sku("LEI-1234\n");
+    }
+
+    @Test(expected = EntradaInvalidaException.class)
     public void skuRejeitaValorNulo() {
         new Sku(null);
     }
