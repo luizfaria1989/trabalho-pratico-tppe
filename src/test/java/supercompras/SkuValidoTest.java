@@ -47,6 +47,11 @@ public class SkuValidoTest {
     }
 
     @Test(expected = EntradaInvalidaException.class)
+    public void skuRejeitaValorComEspaco() {
+        new Sku("LEI 1234");
+    }
+
+    @Test(expected = EntradaInvalidaException.class)
     public void skuRejeitaValorNulo() {
         new Sku(null);
     }
