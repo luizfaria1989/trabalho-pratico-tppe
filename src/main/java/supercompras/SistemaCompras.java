@@ -121,9 +121,10 @@ public class SistemaCompras {
                 if (frete == null || frete.compareTo(BigDecimal.ZERO) < 0) {
                     continue;
                 }
-                BigDecimal itens = totalDosItens(precos, lote);
-                BigDecimal total = itens.add(arredondar(frete));
-                cotacoes.add(new Cotacao(m, precos, frete, total));
+                // RN-04: cópia defensiva — os preços valem no instante da cotação
+                Map<String, BigDecimal> copia = Map.copyOf(precos);
+                BigDecimal total = totalDosItens(copia, lote).add(arredondar(frete));
+                cotacoes.add(new Cotacao(m, copia, frete, total));
             } catch (MercadoIndisponivelException | RuntimeException e) {
                 System.out.println("erro no mercado " + nome);
             }
