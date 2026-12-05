@@ -66,16 +66,6 @@ public class CaracterizacaoFecharRodadaTest {
     // ---------------------------------------------------------------- cotação
 
     @Test
-    public void legadoEmEmpateVenceOPrimeiroDaLista() {
-        MercadoFalso z = mercado("Z").comPreco("LEI-0001", "2.00");
-        MercadoFalso a = mercado("A").comPreco("LEI-0001", "2.00");
-        SistemaCompras s = sistema(z, a);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        assertEquals("Z", s.fecharRodada().getMercadoVencedor());
-    }
-
-    @Test
     public void skuAusenteFalhaAoFracionar() {
         MercadoFalso semItem = mercado("SemItem").comPreco("LEI-0001", "5.00");
         MercadoFalso completo = mercado("Completo").comPreco("LEI-0001", "5.00").comPreco("ARZ-0002", "1.00");

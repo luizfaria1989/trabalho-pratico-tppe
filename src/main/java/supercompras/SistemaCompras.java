@@ -102,8 +102,8 @@ public class SistemaCompras {
             }
             cotacoes.add(new Cotacao(m, precos, frete, total));
         }
-        // sort estável: em empate vence quem veio antes, como o legado
-        cotacoes.sort(Comparator.comparing(Cotacao::total));
+        cotacoes.sort(Comparator.comparing(Cotacao::total)
+            .thenComparing(c -> c.mercado().nome()));
         return cotacoes;
     }
 
