@@ -3,6 +3,7 @@ package supercompras;
 import static supercompras.CaracterizacaoReceberListaTest.lista;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.fail;
 
 import java.util.ArrayList;
@@ -115,5 +116,24 @@ public class CotacaoECompraTest {
             assertTrue(esperado.getMessage().contains("lista"));
         }
         assertEquals(0, m.chamadasComprar);
+    }
+    @Test
+    public void construtorRejeitaListaDeMercadosVazia() {
+        try {
+            new SistemaCompras(List.of(), repo);
+            fail("sem mercado nenhum não existe cotação possível");
+        } catch (IllegalArgumentException esperado) {
+            assertTrue(esperado.getMessage().contains("mercado"));
+        }
+    }
+
+    @Test
+    public void construtorRejeitaRepositorioNulo() {
+        try {
+            new SistemaCompras(List.of(mercado("M")), null);
+            fail("sem repositório os pedidos não têm onde ser salvos");
+        } catch (IllegalArgumentException esperado) {
+            assertTrue(esperado.getMessage().contains("repositório"));
+        }
     }
 }
