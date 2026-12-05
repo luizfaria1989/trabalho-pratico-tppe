@@ -36,12 +36,12 @@ public class SistemaCompras {
         List<Cotacao> cotacoes = cotarMercados(lote);
         if (cotacoes.isEmpty()) {
             throw new SemCotacaoValidaException("nenhum mercado devolveu cotação válida para o lote");
-       }
-        Cotacao melhor = cotacoes.get(0);
-        Mercado vencedor = melhor.mercado();
-        Map<String, BigDecimal> melhorPrecos = melhor.precos();
-        // compra
-        String protocolo = comprarNoVencedor(vencedor, lote, melhorPrecos);
+        }
+        // compra, tentando da cotação mais barata para a mais cara
+        Compra compra = comprarComFailOver(cotacoes, lote);
+        Mercado vencedor = compra.cotacao().mercado();
+        Map<String, BigDecimal> melhorPrecos = compra.cotacao().precos();
+        String protocolo = compra.protocolo();
         ResultadoRodada r = new ResultadoRodada();
         r.mercadoVencedor = vencedor.nome();
         r.protocolo = protocolo;
@@ -99,12 +99,19 @@ public class SistemaCompras {
         return cotacoes;
     }
 
-    private String comprarNoVencedor(Mercado vencedor, Map<String, Integer> lote, Map<String, BigDecimal> melhorPrecos) {
-        try {
-            return vencedor.comprar(lote, melhorPrecos);
-        } catch (MercadoIndisponivelException | RuntimeException e) {
-            throw new CompraNaoRealizadaException("nenhum mercado aceitou a compra do lote");
+    /** A cotação que aceitou a compra e o protocolo que ela devolveu. */
+    private record Compra(Cotacao cotacao, String protocolo) {
+    }
+
+    private Compra comprarComFailOver(List<Cotacao> cotacoes, Map<String, Integer> lote) {
+        for (Cotacao c : cotacoes) {
+            try {
+                return new Compra(c, c.mercado().comprar(lote, c.precos()));
+            } catch (MercadoIndisponivelException | RuntimeException e) {
+                // mercado recusou a compra: tenta o próximo da fila
+            }
         }
+        throw new CompraNaoRealizadaException("nenhum mercado aceitou a compra do lote");
     }
 
     private BigDecimal pedirFrete(Mercado vencedor, Map<String, Integer> lote) {
