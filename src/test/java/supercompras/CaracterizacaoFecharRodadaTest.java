@@ -177,23 +177,6 @@ public class CaracterizacaoFecharRodadaTest {
     }
 
     @Test
-    public void legadoNaoFazFailOverEAceitaCompraQueFalhouComProtocoloNulo() {
-        MercadoFalso falha = mercado("Falha").comPreco("LEI-0001", "1.00")
-                .falhandoAoComprar(new MercadoIndisponivelException("caiu"));
-        MercadoFalso reserva = mercado("Reserva").comPreco("LEI-0001", "2.00");
-        SistemaCompras s = sistema(falha, reserva);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        ResultadoRodada r = s.fecharRodada();
-
-        assertEquals("Falha", r.getMercadoVencedor());
-        assertNull(r.getProtocolo());
-        assertEquals("null-ana", r.getPedidos().get(0).getId());
-        assertEquals(0, reserva.chamadasComprar);
-        assertEquals(1, repo.salvos.size());
-    }
-
-    @Test
     public void legadoAceitaProtocoloEmBranco() {
         MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00").comProtocolo("  ");
         SistemaCompras s = sistema(m);

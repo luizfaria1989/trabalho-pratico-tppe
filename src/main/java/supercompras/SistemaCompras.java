@@ -100,13 +100,11 @@ public class SistemaCompras {
     }
 
     private String comprarNoVencedor(Mercado vencedor, Map<String, Integer> lote, Map<String, BigDecimal> melhorPrecos) {
-        String protocolo = null;
         try {
-            protocolo = vencedor.comprar(lote, melhorPrecos);
-        } catch (Exception e) {
-            e.printStackTrace();
+            return vencedor.comprar(lote, melhorPrecos);
+        } catch (MercadoIndisponivelException | RuntimeException e) {
+            throw new CompraNaoRealizadaException("nenhum mercado aceitou a compra do lote");
         }
-        return protocolo;
     }
 
     private BigDecimal pedirFrete(Mercado vencedor, Map<String, Integer> lote) {
