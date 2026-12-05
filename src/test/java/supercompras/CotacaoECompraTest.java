@@ -2,6 +2,8 @@ package supercompras;
 
 import static supercompras.CaracterizacaoReceberListaTest.lista;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -100,5 +102,18 @@ public class CotacaoECompraTest {
         s.receberLista("ana", lista("LEI-0001", 1));
 
         assertEquals("Alfa", s.fecharRodada().getMercadoVencedor());
+    }
+    @Test
+    public void fecharRodadaSemListaRecebidaFalhaRapido() {
+        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
+        SistemaCompras s = sistema(m);
+
+        try {
+            s.fecharRodada();
+            fail("fechar rodada sem lista deveria falhar antes de comprar");
+        } catch (IllegalStateException esperado) {
+            assertTrue(esperado.getMessage().contains("lista"));
+        }
+        assertEquals(0, m.chamadasComprar);
     }
 }
