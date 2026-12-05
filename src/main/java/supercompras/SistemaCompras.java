@@ -83,6 +83,7 @@ public class SistemaCompras {
                 }
             }
         }
+        // RN-03: o lote entregue aos mercados é imutável
         return Collections.unmodifiableMap(lote);
     }
 
@@ -118,17 +119,11 @@ public class SistemaCompras {
                     continue;
                 }
                 Map<String, BigDecimal> precos = m.cotarPrecosUnitarios(lote);
-                boolean todosOsPrecosValidos = true;
-                for (String sku : lote.keySet()) {
-                    BigDecimal p = precos.get(sku);
-                    if (p == null || p.compareTo(PRECO_MINIMO) < 0) {
-                        LOGGER.warning("Mercado desqualificado (" + sanitizarLog(nome)
-                                + "): preco invalido para SKU " + sanitizarLog(sku));
-                        todosOsPrecosValidos = false;
-                        break;
-                    }
+                if (precos == null) {
+                    LOGGER.warning("Mercado desqualificado (" + sanitizarLog(nome) + "): mapa de precos nulo");
+                    continue;
                 }
-                if (!todosOsPrecosValidos) {
+                if (!temPrecoValidoParaTodoOLote(precos, lote, nome)) {
                     continue;
                 }
                 BigDecimal frete = m.frete(lote);
@@ -148,6 +143,20 @@ public class SistemaCompras {
         cotacoes.sort(Comparator.comparing(Cotacao::total)
                 .thenComparing(c -> c.mercado().nome()));
         return cotacoes;
+    }
+
+    /** RN-04: o mercado precisa ter preço válido para todos os SKUs do lote. */
+    private static boolean temPrecoValidoParaTodoOLote(
+            Map<String, BigDecimal> precos, Map<String, Integer> lote, String nome) {
+        for (String sku : lote.keySet()) {
+            BigDecimal p = precos.get(sku);
+            if (p == null || p.compareTo(PRECO_MINIMO) < 0) {
+                LOGGER.warning("Mercado desqualificado (" + sanitizarLog(nome)
+                        + "): preco invalido para SKU " + sanitizarLog(sku));
+                return false;
+            }
+        }
+        return true;
     }
 
     /** A cotação que aceitou a compra e o protocolo que ela devolveu. */
