@@ -1,0 +1,32 @@
+package supercompras;
+
+import static supercompras.CaracterizacaoReceberListaTest.lista;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.Test;
+
+/** RN-05, RN-06 e RN-08: escolha do mercado e compra com fail-over. */
+public class CotacaoECompraTest {
+
+    private final List<String> eventos = new ArrayList<>();
+    private final RepositorioEmMemoria repo = new RepositorioEmMemoria(eventos);
+
+    private MercadoFalso mercado(String nome) {
+        return new MercadoFalso(nome, eventos);
+    }
+
+    private SistemaCompras sistema(MercadoFalso... mercados) {
+        return new SistemaCompras(List.of(mercados), repo);
+    }
+
+    @Test(expected = SemCotacaoValidaException.class)
+    public void semNenhumaCotacaoValidaLancaSemCotacaoValida() {
+        SistemaCompras s = sistema(mercado("Fora")
+                .falhandoAoCotar(new MercadoIndisponivelException("caiu")));
+        s.receberLista("ana", lista("LEI-0001", 1));
+
+        s.fecharRodada();
+    }
+}
