@@ -1,6 +1,7 @@
 package supercompras;
 
 import static supercompras.CaracterizacaoReceberListaTest.lista;
+import static org.junit.Assert.assertEquals;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,5 +37,20 @@ public class CotacaoECompraTest {
         s.receberLista("ana", lista("LEI-0001", 1));
 
         s.fecharRodada();
+    }
+    @Test
+    public void quandoACompraFalhaTentaOProximoMercado() {
+        MercadoFalso falha = mercado("Falha").comPreco("LEI-0001", "1.00")
+                .falhandoAoComprar(new MercadoIndisponivelException("caiu"));
+        MercadoFalso reserva = mercado("Reserva").comPreco("LEI-0001", "2.00").comProtocolo("P-9");
+        SistemaCompras s = sistema(falha, reserva);
+        s.receberLista("ana", lista("LEI-0001", 1));
+
+        ResultadoRodada r = s.fecharRodada();
+
+        assertEquals("Reserva", r.getMercadoVencedor());
+        assertEquals("P-9", r.getProtocolo());
+        assertEquals(1, falha.chamadasComprar);
+        assertEquals(1, reserva.chamadasComprar);
     }
 }
