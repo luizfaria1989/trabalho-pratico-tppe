@@ -29,4 +29,12 @@ public class CotacaoECompraTest {
 
         s.fecharRodada();
     }
+    @Test(expected = CompraNaoRealizadaException.class)
+    public void quandoOMercadoRecusaACompraLancaCompraNaoRealizada() {
+        SistemaCompras s = sistema(mercado("Falha").comPreco("LEI-0001", "1.00")
+                .falhandoAoComprar(new MercadoIndisponivelException("caiu")));
+        s.receberLista("ana", lista("LEI-0001", 1));
+
+        s.fecharRodada();
+    }
 }
