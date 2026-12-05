@@ -3,6 +3,7 @@ package supercompras;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
+import java.util.logging.Logger;
 
 /**
  * Compras coletivas de supermercado.
@@ -19,6 +20,16 @@ public class SistemaCompras {
 
     /** RN-04: preço unitário abaixo de um centavo não é cotação válida. */
     private static final BigDecimal PRECO_MINIMO = new BigDecimal("0.01");
+
+    private static final Logger LOGGER = Logger.getLogger(SistemaCompras.class.getName());
+
+    /** Log seguro: nunca deixa o valor de um mercado injetar linhas no log. */
+    private static String sanitizarLog(String valor) {
+        if (valor == null) {
+            return "<nulo>";
+        }
+        return valor.replaceAll("[\\r\\n\\p{Cntrl}]", " ");
+    }
 
     public SistemaCompras(List<Mercado> mercados, PedidoRepositorio repo) {
         this.mercados = mercados;
@@ -103,6 +114,7 @@ public class SistemaCompras {
             try {
                 nome = m.nome();
                 if (nome == null || nome.isBlank()) {
+                    LOGGER.warning("Mercado desqualificado: nome invalido (" + sanitizarLog(nome) + ")");
                     continue;
                 }
                 Map<String, BigDecimal> precos = m.cotarPrecosUnitarios(lote);
@@ -110,6 +122,8 @@ public class SistemaCompras {
                 for (String sku : lote.keySet()) {
                     BigDecimal p = precos.get(sku);
                     if (p == null || p.compareTo(PRECO_MINIMO) < 0) {
+                        LOGGER.warning("Mercado desqualificado (" + sanitizarLog(nome)
+                                + "): preco invalido para SKU " + sanitizarLog(sku));
                         todosOsPrecosValidos = false;
                         break;
                     }
@@ -119,6 +133,7 @@ public class SistemaCompras {
                 }
                 BigDecimal frete = m.frete(lote);
                 if (frete == null || frete.compareTo(BigDecimal.ZERO) < 0) {
+                    LOGGER.warning("Mercado desqualificado (" + sanitizarLog(nome) + "): frete invalido");
                     continue;
                 }
                 // RN-04: cópia defensiva — os preços valem no instante da cotação
@@ -126,7 +141,8 @@ public class SistemaCompras {
                 BigDecimal total = totalDosItens(copia, lote).add(arredondar(frete));
                 cotacoes.add(new Cotacao(m, copia, frete, total));
             } catch (MercadoIndisponivelException | RuntimeException e) {
-                System.out.println("erro no mercado " + nome);
+                LOGGER.warning("Mercado desqualificado (" + sanitizarLog(nome) + "): "
+                        + sanitizarLog(e.getClass().getSimpleName()));
             }
         }
         cotacoes.sort(Comparator.comparing(Cotacao::total)
