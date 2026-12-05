@@ -2,7 +2,6 @@ package supercompras;
 
 import static org.junit.Assert.assertEquals;
 import java.math.BigDecimal;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -12,23 +11,17 @@ public class CotacaoMercadoTest {
 
     @Test
     public void rn03_deveEntregarLoteAgregadoComoMapaImutavelAoMercado() {
-        java.util.concurrent.atomic.AtomicBoolean lancouUnsupportedNaCotacao =
-                new java.util.concurrent.atomic.AtomicBoolean(false);
-        java.util.concurrent.atomic.AtomicBoolean lancouUnsupportedNoFrete =
-                new java.util.concurrent.atomic.AtomicBoolean(false);
-        java.util.concurrent.atomic.AtomicBoolean lancouUnsupportedNaCompra =
-                new java.util.concurrent.atomic.AtomicBoolean(false);
-        java.util.concurrent.atomic.AtomicReference> loteRecebido =
-                new java.util.concurrent.atomic.AtomicReference<>();
+        final boolean[] lancouUnsupported = { false, false, false };
+        final List<Object> loteRecebido = new ArrayList<>();
 
         Mercado mercadoQueTentaAlterarLote = new Mercado() {
             @Override public String nome() { return "MercadoInvasivo"; }
             @Override public Map<String, BigDecimal> cotarPrecosUnitarios(Map<String, Integer> itens) {
-                loteRecebido.set(Map.copyOf(itens));
+                loteRecebido.add(Map.copyOf(itens));
                 try {
                     itens.put("ARR-0001", 999);
                 } catch (UnsupportedOperationException e) {
-                    lancouUnsupportedNaCotacao.set(true);
+                    lancouUnsupported[0] = true;
                 }
                 return Map.of(
                         "ARR-0001", new BigDecimal("5.00"),
@@ -38,7 +31,7 @@ public class CotacaoMercadoTest {
                 try {
                     itens.remove("ARR-0001");
                 } catch (UnsupportedOperationException e) {
-                    lancouUnsupportedNoFrete.set(true);
+                    lancouUnsupported[1] = true;
                 }
                 return BigDecimal.ZERO;
             }
@@ -46,7 +39,7 @@ public class CotacaoMercadoTest {
                 try {
                     itens.clear();
                 } catch (UnsupportedOperationException e) {
-                    lancouUnsupportedNaCompra.set(true);
+                    lancouUnsupported[2] = true;
                 }
                 return "PROT-RN03";
             }
@@ -60,16 +53,13 @@ public class CotacaoMercadoTest {
 
         ResultadoRodada resultado = sistema.fecharRodada();
 
-        assertEquals(Map.of("ARR-0001", 5, "FEI-0002", 1), loteRecebido.get());
-        org.junit.Assert.assertTrue("Lote deve ser imutavel em cotarPrecosUnitarios",
-                lancouUnsupportedNaCotacao.get());
-        org.junit.Assert.assertTrue("Lote deve ser imutavel em frete",
-                lancouUnsupportedNoFrete.get());
-        org.junit.Assert.assertTrue("Lote deve ser imutavel em comprar",
-                lancouUnsupportedNaCompra.get());
+        assertEquals(Map.of("ARR-0001", 5, "FEI-0002", 1), loteRecebido.get(0));
+        org.junit.Assert.assertTrue("Lote deve ser imutavel em cotarPrecosUnitarios", lancouUnsupported[0]);
+        org.junit.Assert.assertTrue("Lote deve ser imutavel em frete", lancouUnsupported[1]);
+        org.junit.Assert.assertTrue("Lote deve ser imutavel em comprar", lancouUnsupported[2]);
         assertEquals(0, new BigDecimal("35.00").compareTo(resultado.totalLote));
     }
-    
+
     @Test
     public void rn04_deveRegistrarDesqualificacaoEmLogDeUmaUnicaLinhaViaJavaUtilLogging() {
         List<String> mensagensLog = new ArrayList<>();
@@ -110,6 +100,7 @@ public class CotacaoMercadoTest {
             logger.removeHandler(handler);
         }
     }
+
     @Test
     public void rn04_deveFazerCopiaDefensivaDoMapaDePrecosCotados() {
         List<String> eventos = new ArrayList<>();
@@ -141,6 +132,7 @@ public class CotacaoMercadoTest {
         assertEquals(List.of("precoCompra:5.00"), eventos);
         assertEquals(0, new BigDecimal("5.00").compareTo(resultado.totalLote));
     }
+
     @Test
     public void rn04_deveDesqualificarMercadoComNomeNuloOuEmBranco() {
         List<String> eventos = new ArrayList<>();
@@ -221,6 +213,7 @@ public class CotacaoMercadoTest {
 
         sistema.fecharRodada();
     }
+
     @Test
     public void rn04_deveDesqualificarMercadoQuandoFaltarSkuDoLote() {
         List<String> eventos = new ArrayList<>();
@@ -261,6 +254,7 @@ public class CotacaoMercadoTest {
 
         sistema.fecharRodada();
     }
+
     @Test
     public void rn04_deveDesqualificarMercadoComPrecoMenorQueUmCentavo() {
         List<String> eventos = new ArrayList<>();
