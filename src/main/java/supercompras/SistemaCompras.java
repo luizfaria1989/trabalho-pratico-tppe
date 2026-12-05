@@ -79,7 +79,6 @@ public class SistemaCompras {
         // RN-10: com a compra confirmada a rodada se encerra, mesmo que a persistência falhe depois
         Map<String, Map<String, Integer>> listasDaRodada = new LinkedHashMap<>(listas);
         listas.clear();
-        Mercado vencedor = compra.cotacao().mercado();
         Map<String, BigDecimal> precosDoVencedor = compra.cotacao().precos();
         String protocolo = compra.protocolo();
         ResultadoRodada r = new ResultadoRodada();
@@ -87,7 +86,7 @@ public class SistemaCompras {
         r.protocolo = protocolo;
         BigDecimal freteLote = compra.cotacao().frete();
         // divide entre os compradores
-        BigDecimal totalLote = fracionarESalvar(r, vencedor, lote, listasDaRodada, protocolo,
+        BigDecimal totalLote = fracionarESalvar(r, lote, listasDaRodada, protocolo,
                 precosDoVencedor, freteLote);
         r.totalLote = totalLote;
         return r;
@@ -225,7 +224,7 @@ public class SistemaCompras {
         throw new CompraNaoRealizadaException("nenhum mercado aceitou a compra do lote");
     }
 
-    private BigDecimal fracionarESalvar(ResultadoRodada r, Mercado vencedor,
+    private BigDecimal fracionarESalvar(ResultadoRodada r,
             Map<String, Integer> lote, Map<String, Map<String, Integer>> listasDaRodada, String protocolo,
             Map<String, BigDecimal> precosDoVencedor, BigDecimal freteLote) {
         Fracionador.Fracionamento f = Fracionador.calcular(lote, precosDoVencedor, listasDaRodada, freteLote);
