@@ -112,7 +112,7 @@ public class SistemaCompras {
                 BigDecimal frete = m.frete(lote);
                 BigDecimal total = itens.add(arredondar(frete));
                 cotacoes.add(new Cotacao(m, precos, frete, total));
-            } catch (Throwable t) {
+            } catch (MercadoIndisponivelException | RuntimeException e) {
                 System.out.println("erro no mercado " + m.nome());
             }
         }
