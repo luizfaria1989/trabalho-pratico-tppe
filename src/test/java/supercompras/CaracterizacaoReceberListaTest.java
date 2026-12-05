@@ -78,7 +78,7 @@ public class CaracterizacaoReceberListaTest {
         ResultadoRodada r = sistema.fecharRodada();
 
         assertEquals(Integer.valueOf(7), mercado.lotesCotados.get(0).get("LEI-0001"));
-        assertEquals(new BigDecimal("7.0"), r.getPedidos().get(0).getSubtotal());
+        assertEquals(new BigDecimal("7.00"), r.getPedidos().get(0).getSubtotal());
     }
 
     @Test

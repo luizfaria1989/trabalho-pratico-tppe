@@ -101,6 +101,21 @@ public class FracionadorTest {
         assertEquals(new BigDecimal("0.02"), valores.totalItens());
     }
 
+    @Test
+    public void quantidadeZeroProduzValorZero() {
+        Map<String, Integer> lote = quantidades("LEI-0001", 0, "ARZ-0002", 1);
+        Map<String, BigDecimal> precos = precos("LEI-0001", "2.50", "ARZ-0002", "10.00");
+        Map<String, Map<String, Integer>> listas = new TreeMap<>();
+        listas.put("ana", quantidades("LEI-0001", 0, "ARZ-0002", 1));
+
+        Fracionador.Valores valores = Fracionador.calcularValores(lote, precos, listas);
+
+        assertEquals(new BigDecimal("0.00"), valores.porComprador().get("ana").get("LEI-0001"));
+        assertEquals(new BigDecimal("10.00"), valores.porComprador().get("ana").get("ARZ-0002"));
+        assertEquals(new BigDecimal("10.00"), valores.subtotais().get("ana"));
+        assertEquals(new BigDecimal("10.00"), valores.totalItens());
+    }
+
     @Test(expected = IllegalArgumentException.class)
     public void rejeitaPrecoAusenteParaSkuDoLote() {
         Map<String, Integer> lote = quantidades("LEI-0001", 1);

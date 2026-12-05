@@ -96,6 +96,24 @@ public class DivisaoProporcionalTest {
         assertArrayEquals(new long[]{0, 10}, partes);
     }
 
+    @Test
+    public void todosOsPesosZeroComTotalZeroDevolveTudoZero() {
+        long[] partes = DivisaoProporcional.repartir(
+                0,
+                new long[]{0, 0, 0},
+                new String[]{"ana", "bia", "caio"});
+
+        assertArrayEquals(new long[]{0, 0, 0}, partes);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void todosOsPesosZeroComTotalPositivoFalha() {
+        DivisaoProporcional.repartir(
+                100,
+                new long[]{0, 0, 0},
+                new String[]{"ana", "bia", "caio"});
+    }
+
     private static long soma(long[] valores) {
         long total = 0;
         for (long v : valores) {
