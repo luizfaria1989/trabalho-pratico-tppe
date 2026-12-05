@@ -17,6 +17,9 @@ public class SistemaCompras {
     /** RN-05: todo valor monetário vale com 2 casas decimais. */
     private static final int CASAS = 2;
 
+    /** RN-04: preço unitário abaixo de um centavo não é cotação válida. */
+    private static final BigDecimal PRECO_MINIMO = new BigDecimal("0.01");
+
     public SistemaCompras(List<Mercado> mercados, PedidoRepositorio repo) {
         this.mercados = mercados;
         this.repo = repo;
@@ -98,14 +101,15 @@ public class SistemaCompras {
         for (Mercado m : mercados) {
             try {
                 Map<String, BigDecimal> precos = m.cotarPrecosUnitarios(lote);
-                boolean todosOsSkusPresentes = true;
+                boolean todosOsPrecosValidos = true;
                 for (String sku : lote.keySet()) {
-                    if (precos.get(sku) == null) {
-                        todosOsSkusPresentes = false;
+                    BigDecimal p = precos.get(sku);
+                    if (p == null || p.compareTo(PRECO_MINIMO) < 0) {
+                        todosOsPrecosValidos = false;
                         break;
                     }
                 }
-                if (!todosOsSkusPresentes) {
+                if (!todosOsPrecosValidos) {
                     continue;
                 }
                 BigDecimal itens = totalDosItens(precos, lote);
