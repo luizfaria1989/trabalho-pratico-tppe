@@ -9,6 +9,33 @@ import java.util.Map;
 import org.junit.Test;
 
 public class CotacaoMercadoTest {
+    
+    @Test
+    public void rn04_deveDesqualificarMercadoComNomeNuloOuEmBranco() {
+        List<String> eventos = new ArrayList<>();
+        MercadoFalso nomeEmBranco = new MercadoFalso("   ", eventos)
+                .comPreco("ARR-0001", "1.00")
+                .comFrete("0.00")
+                .comProtocolo("PROT-001");
+        MercadoFalso nomeNulo = new MercadoFalso(null, eventos)
+                .comPreco("ARR-0001", "1.00")
+                .comFrete("0.00")
+                .comProtocolo("PROT-002");
+        MercadoFalso mercadoValido = new MercadoFalso("MercadoValido", eventos)
+                .comPreco("ARR-0001", "10.00")
+                .comFrete("0.00")
+                .comProtocolo("PROT-003");
+
+        SistemaCompras sistema = new SistemaCompras(
+                List.of(nomeEmBranco, nomeNulo, mercadoValido),
+                new RepositorioEmMemoria());
+        sistema.receberLista("ana", Map.of("ARR-0001", 1));
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertEquals("MercadoValido", resultado.getMercadoVencedor());
+    }
+
     @Test
     public void rn04_deveDesqualificarMercadoComFreteNuloNegativoOuComFalha() {
         List<String> eventos = new ArrayList<>();
