@@ -136,8 +136,6 @@ public class CaracterizacaoFecharRodadaTest {
                 "nome:M", "nome:M", "salvar:ana"), eventos);
     }
 
-    // ---------------------------------------------------------------- frete
-
     // ---------------------------------------------------------------- divisão e valores
 
     @Test
@@ -264,7 +262,7 @@ public class CaracterizacaoFecharRodadaTest {
         }
         assertEquals(1, m.chamadasComprar);
     }
-    
+
     @Test
     public void legadoCompraDeNovoSeOSalvamentoFalhou() {
         repo.falhandoNoSalvar(2, new PersistenciaException("banco caiu", null));
