@@ -124,6 +124,23 @@ public class EncerramentoRodadaTest {
         assertEquals("o lote nunca pode ser comprado duas vezes", 1, m.chamadasComprar);
     }
 
+    @Test
+    public void errorDoRepositorioPropagaSemSerEmbrulhado() {
+        // Error é problema da JVM, não falha de persistência: não pode virar PersistenciaException
+        Error erroDaJvm = new Error("falha da JVM simulada");
+        repo.falhandoNoSalvar(1, erroDaJvm);
+        SistemaCompras s = sistemaComTresCompradores(mercado("M").comPreco("LEI-0001", "1.00"));
+
+        try {
+            s.fecharRodada();
+            fail("o Error deveria propagar");
+        } catch (PersistenciaException e) {
+            fail("o Error não pode ser embrulhado em PersistenciaException");
+        } catch (Error e) {
+            assertSame(erroDaJvm, e);
+        }
+    }
+
     // ---------------------------------------------------------------- regressão da RN-08
     // Garantem que consumir as listas na compra confirmada não as consome quando a compra falha.
 

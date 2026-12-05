@@ -18,7 +18,8 @@ class RepositorioEmMemoria implements PedidoRepositorio {
     final List<Pedido> salvos = new ArrayList<>();
     final List<String> eventos;
     private int chamadasSalvar;
-    private final Map<Integer, RuntimeException> falhasPorChamada = new HashMap<>();
+    /** Só guarda RuntimeException ou Error: os únicos que {@code salvar} pode lançar sem declarar. */
+    private final Map<Integer, Throwable> falhasPorChamada = new HashMap<>();
 
     RepositorioEmMemoria() {
         this(new ArrayList<>());
@@ -34,13 +35,22 @@ class RepositorioEmMemoria implements PedidoRepositorio {
         return this;
     }
 
+    /** A {@code n}-ésima chamada a {@code salvar} lança um {@link Error} (problema da JVM, não do banco). */
+    RepositorioEmMemoria falhandoNoSalvar(int n, Error erro) {
+        this.falhasPorChamada.put(n, erro);
+        return this;
+    }
+
     @Override
     public void salvar(Pedido pedido) {
         chamadasSalvar++;
         eventos.add("salvar:" + pedido.getCompradorId());
-        RuntimeException falha = falhasPorChamada.get(chamadasSalvar);
-        if (falha != null) {
-            throw falha;
+        Throwable falha = falhasPorChamada.get(chamadasSalvar);
+        if (falha instanceof RuntimeException e) {
+            throw e;
+        }
+        if (falha instanceof Error e) {
+            throw e;
         }
         salvos.add(pedido);
     }
