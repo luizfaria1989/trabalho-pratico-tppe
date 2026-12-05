@@ -10,6 +10,29 @@ import org.junit.Test;
 public class CotacaoMercadoTest {
 
     @Test
+    public void rn04_deveDesqualificarMercadoQuandoCotacaoDevolvidaForNula() {
+        List<String> eventos = new ArrayList<>();
+        MercadoFalso mercadoCotacaoNula = new MercadoFalso("MercadoCotacaoNula", eventos)
+                .comCotacaoNula()
+                .comFrete("0.00")
+                .comProtocolo("PROT-NULO");
+        MercadoFalso mercadoValido = new MercadoFalso("MercadoValido", eventos)
+                .comPreco("ARR-0001", "10.00")
+                .comFrete("0.00")
+                .comProtocolo("PROT-OK");
+
+        SistemaCompras sistema = new SistemaCompras(
+                List.of(mercadoCotacaoNula, mercadoValido),
+                new RepositorioEmMemoria());
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertEquals("MercadoValido", resultado.getMercadoVencedor());
+        org.junit.Assert.assertFalse("Nao deve calcular frete de mercado com cotacao nula",
+                eventos.contains("frete:MercadoCotacaoNula"));
+    }
+    
+    @Test
     public void rn03_deveEntregarLoteAgregadoComoMapaImutavelAoMercado() {
         final boolean[] lancouUnsupported = { false, false, false };
         final List<Object> loteRecebido = new ArrayList<>();
