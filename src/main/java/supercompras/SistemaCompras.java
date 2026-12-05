@@ -76,6 +76,9 @@ public class SistemaCompras {
         }
         // compra, tentando da cotação mais barata para a mais cara
         Compra compra = comprarComFailOver(cotacoes, lote);
+        // RN-10: com a compra confirmada a rodada se encerra, mesmo que a persistência falhe depois
+        Map<String, Map<String, Integer>> listasDaRodada = new LinkedHashMap<>(listas);
+        listas.clear();
         Mercado vencedor = compra.cotacao().mercado();
         Map<String, BigDecimal> precosDoVencedor = compra.cotacao().precos();
         String protocolo = compra.protocolo();
@@ -84,9 +87,9 @@ public class SistemaCompras {
         r.protocolo = protocolo;
         BigDecimal freteLote = compra.cotacao().frete();
         // divide entre os compradores
-        BigDecimal totalLote = fracionarESalvar(r, vencedor, lote, protocolo, precosDoVencedor, freteLote);
+        BigDecimal totalLote = fracionarESalvar(r, vencedor, lote, listasDaRodada, protocolo,
+                precosDoVencedor, freteLote);
         r.totalLote = totalLote;
-        listas.clear();
         return r;
     }
 
@@ -217,17 +220,17 @@ public class SistemaCompras {
     }
 
     private BigDecimal fracionarESalvar(ResultadoRodada r, Mercado vencedor,
-            Map<String, Integer> lote, String protocolo,
+            Map<String, Integer> lote, Map<String, Map<String, Integer>> listasDaRodada, String protocolo,
             Map<String, BigDecimal> precosDoVencedor, BigDecimal freteLote) {
-        Fracionador.Fracionamento f = Fracionador.calcular(lote, precosDoVencedor, listas, freteLote);
+        Fracionador.Fracionamento f = Fracionador.calcular(lote, precosDoVencedor, listasDaRodada, freteLote);
         List<RuntimeException> falhas = new ArrayList<>();
-        for (String c : new TreeMap<>(listas).keySet()) {
+        for (String c : new TreeMap<>(listasDaRodada).keySet()) {
             Pedido p = new Pedido();
             p.setId(protocolo + "-" + c);
             p.setCompradorId(c);
             p.setMercado(vencedor.nome());
             p.setProtocolo(protocolo);
-            p.setItens(listas.get(c));
+            p.setItens(listasDaRodada.get(c));
             p.setValoresPorSku(f.valoresPorComprador().get(c));
             p.setSubtotal(f.subtotais().get(c));
             p.setFrete(f.fretes().get(c));
