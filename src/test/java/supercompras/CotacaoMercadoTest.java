@@ -25,6 +25,8 @@ public class CotacaoMercadoTest {
                 List.of(mercadoCotacaoNula, mercadoValido),
                 new RepositorioEmMemoria());
 
+        sistema.receberLista("ana", Map.of("ARR-0001", 1));
+
         ResultadoRodada resultado = sistema.fecharRodada();
 
         assertEquals("MercadoValido", resultado.getMercadoVencedor());
