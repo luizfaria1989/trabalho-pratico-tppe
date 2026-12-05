@@ -74,4 +74,13 @@ public class CotacaoECompraTest {
 
         assertEquals("Barato", s.fecharRodada().getMercadoVencedor());
     }
+        @Test(expected = SemCotacaoValidaException.class)
+    public void mercadoQueFalhaNoFreteEDesqualificado() {
+        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00")
+                .falhandoNoFrete(new MercadoIndisponivelException("sem frete"));
+        SistemaCompras s = sistema(m);
+        s.receberLista("ana", lista("LEI-0001", 1));
+
+        s.fecharRodada();
+    }
 }

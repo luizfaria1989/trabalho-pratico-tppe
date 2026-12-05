@@ -66,20 +66,6 @@ public class CaracterizacaoFecharRodadaTest {
     // ---------------------------------------------------------------- cotação
 
     @Test
-    public void legadoEscolheOMenorTotalDosItensIgnorandoOFrete() {
-        MercadoFalso a = mercado("A").comPreco("LEI-0001", "2.00").comFrete("100.00");
-        MercadoFalso b = mercado("B").comPreco("LEI-0001", "2.10").comFrete("0.00");
-        SistemaCompras s = sistema(a, b);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        ResultadoRodada r = s.fecharRodada();
-
-        assertEquals("A", r.getMercadoVencedor());
-        assertEquals(1, a.chamadasComprar);
-        assertEquals(0, b.chamadasComprar);
-    }
-
-    @Test
     public void legadoEmEmpateVenceOPrimeiroDaLista() {
         MercadoFalso z = mercado("Z").comPreco("LEI-0001", "2.00");
         MercadoFalso a = mercado("A").comPreco("LEI-0001", "2.00");
@@ -189,9 +175,9 @@ public class CaracterizacaoFecharRodadaTest {
 
         assertEquals(List.of(
                 "cotar:M",
-                "comprar:M",      // a compra acontece ANTES de pedir o frete
-                "nome:M",         // ResultadoRodada.mercadoVencedor
-                "frete:M",
+                "frete:M",        // o frete agora é parte da cotação
+                "comprar:M",
+                "nome:M",
                 "nome:M", "salvar:ana",
                 "nome:M", "salvar:bia"), eventos);
     }
@@ -205,8 +191,8 @@ public class CaracterizacaoFecharRodadaTest {
 
         s.fecharRodada();
 
-        assertEquals(List.of("cotar:Fora", "nome:Fora", "cotar:Ok", "comprar:Ok", "nome:Ok",
-                "frete:Ok", "nome:Ok", "salvar:ana"), eventos);
+        assertEquals(List.of("cotar:Fora", "nome:Fora", "cotar:Ok", "frete:Ok", "comprar:Ok",
+        "nome:Ok", "nome:Ok", "salvar:ana"), eventos);
     }
 
     @Test
@@ -223,37 +209,10 @@ public class CaracterizacaoFecharRodadaTest {
         } catch (PersistenciaException esperado) {
             // o pedido de bia nem chegou a ser montado
         }
-        assertEquals(List.of("cotar:M", "comprar:M", "nome:M", "frete:M", "nome:M", "salvar:ana"), eventos);
+        assertEquals(List.of("cotar:M", "frete:M", "comprar:M", "nome:M", "nome:M", "salvar:ana"), eventos);
     }
 
     // ---------------------------------------------------------------- frete
-
-    @Test(expected = IllegalArgumentException.class)
-    public void falhaNoFreteFalhaAoFracionar() {
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00")
-                .falhandoNoFrete(new MercadoIndisponivelException("sem frete"));
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        s.fecharRodada();
-    }
-
-    @Test
-    public void legadoFalhaNoFreteAconteceDepoisDaCompra() {
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00")
-                .falhandoNoFrete(new MercadoIndisponivelException("sem frete"));
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        try {
-            s.fecharRodada();
-            fail("o fracionamento deveria falhar sem frete");
-        } catch (IllegalArgumentException esperado) {
-            // a compra já foi feita e nenhum pedido foi salvo
-        }
-        assertEquals(1, m.chamadasComprar);
-        assertEquals(0, repo.salvos.size());
-    }
 
     // ---------------------------------------------------------------- divisão e valores
 

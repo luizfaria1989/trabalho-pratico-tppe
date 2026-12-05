@@ -45,7 +45,7 @@ public class SistemaCompras {
         ResultadoRodada r = new ResultadoRodada();
         r.mercadoVencedor = vencedor.nome();
         r.protocolo = protocolo;
-        BigDecimal freteLote = pedirFrete(vencedor, lote);
+        BigDecimal freteLote = compra.cotacao().frete();
         // divide entre os compradores
         BigDecimal totalLote = fracionarESalvar(r, vencedor, lote, protocolo, melhorPrecos, freteLote);
         r.totalLote = totalLote;
@@ -69,7 +69,7 @@ public class SistemaCompras {
     }
 
     /** Uma cotação de um mercado. A RN-08 percorre todas, da menor para a maior. */
-    private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, double total) {
+    private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, BigDecimal frete, double total) {
     }
 
     private List<Cotacao> cotarMercados(Map<String, Integer> lote) {
@@ -77,6 +77,7 @@ public class SistemaCompras {
         for (Mercado m : mercados) {
             double total = 0;
             Map<String, BigDecimal> precos = null;
+            BigDecimal frete = null;
             try {
                 precos = m.cotarPrecosUnitarios(lote);
                 for (String sku : lote.keySet()) {
@@ -87,12 +88,13 @@ public class SistemaCompras {
                         total += p.doubleValue() * lote.get(sku);
                     }
                 }
-                // frete a gente soma depois
+                frete = m.frete(lote);
+                total += frete.doubleValue();
             } catch (Throwable t) {
                 System.out.println("erro no mercado " + m.nome());
                 continue;
             }
-            cotacoes.add(new Cotacao(m, precos, total));
+            cotacoes.add(new Cotacao(m, precos, frete, total));
         }
         // sort estável: em empate vence quem veio antes, como o legado
         cotacoes.sort(Comparator.comparingDouble(Cotacao::total));
@@ -116,15 +118,6 @@ public class SistemaCompras {
             }
         }
         throw new CompraNaoRealizadaException("nenhum mercado aceitou a compra do lote");
-    }
-
-    private BigDecimal pedirFrete(Mercado vencedor, Map<String, Integer> lote) {
-        BigDecimal freteLote = null;
-        try {
-            freteLote = vencedor.frete(lote);
-        } catch (Exception e) {
-        }
-        return freteLote;
     }
 
     private BigDecimal fracionarESalvar(ResultadoRodada r, Mercado vencedor,
