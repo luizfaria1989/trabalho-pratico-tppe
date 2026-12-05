@@ -32,7 +32,14 @@ public class SistemaCompras {
     }
 
     public SistemaCompras(List<Mercado> mercados, PedidoRepositorio repo) {
-        this.mercados = mercados;
+        if (mercados == null || mercados.isEmpty()) {
+            throw new IllegalArgumentException("SistemaCompras exige ao menos um mercado; recebido: "
+                    + (mercados == null ? "null" : "lista vazia"));
+        }
+        if (repo == null) {
+            throw new IllegalArgumentException("SistemaCompras exige um repositório de pedidos nao nulo");
+        }
+        this.mercados = List.copyOf(mercados);
         this.repo = repo;
     }
 
