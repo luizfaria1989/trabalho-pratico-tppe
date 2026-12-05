@@ -126,13 +126,13 @@ public class SistemaCompras {
                 if (!temPrecoValidoParaTodoOLote(precos, lote, nome)) {
                     continue;
                 }
+                // RN-04: cópia defensiva — os preços valem no instante da cotação
+                Map<String, BigDecimal> copia = Map.copyOf(precos);
                 BigDecimal frete = m.frete(lote);
                 if (frete == null || frete.compareTo(BigDecimal.ZERO) < 0) {
                     LOGGER.warning("Mercado desqualificado (" + sanitizarLog(nome) + "): frete invalido");
                     continue;
                 }
-                // RN-04: cópia defensiva — os preços valem no instante da cotação
-                Map<String, BigDecimal> copia = Map.copyOf(precos);
                 BigDecimal total = totalDosItens(copia, lote).add(arredondar(frete));
                 cotacoes.add(new Cotacao(m, copia, frete, total));
             } catch (MercadoIndisponivelException | RuntimeException e) {
