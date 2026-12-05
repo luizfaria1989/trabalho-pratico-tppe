@@ -112,8 +112,11 @@ public class SistemaCompras {
                 if (!todosOsPrecosValidos) {
                     continue;
                 }
-                BigDecimal itens = totalDosItens(precos, lote);
                 BigDecimal frete = m.frete(lote);
+                if (frete == null || frete.compareTo(BigDecimal.ZERO) < 0) {
+                    continue;
+                }
+                BigDecimal itens = totalDosItens(precos, lote);
                 BigDecimal total = itens.add(arredondar(frete));
                 cotacoes.add(new Cotacao(m, precos, frete, total));
             } catch (MercadoIndisponivelException | RuntimeException e) {
