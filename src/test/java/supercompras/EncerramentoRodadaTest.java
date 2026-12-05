@@ -102,4 +102,66 @@ public class EncerramentoRodadaTest {
         assertEquals(1, repo.salvos.size());
         assertEquals("bia", repo.salvos.get(0).getCompradorId());
     }
+
+    @Test
+    public void rodadaSeEncerraMesmoQuandoOSalvamentoFalha() {
+        repo.falhandoNoSalvar(2, new PersistenciaException("banco caiu", null));
+        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
+        SistemaCompras s = sistemaComTresCompradores(m);
+        try {
+            s.fecharRodada();
+            fail("a falha de persistencia deveria ser informada");
+        } catch (PersistenciaException esperado) {
+            // a compra já foi confirmada no mercado
+        }
+
+        try {
+            s.fecharRodada();
+            fail("a rodada já foi encerrada: não há listas pendentes");
+        } catch (IllegalStateException esperado) {
+            // as listas foram consumidas pela compra confirmada
+        }
+        assertEquals("o lote nunca pode ser comprado duas vezes", 1, m.chamadasComprar);
+    }
+
+    // ---------------------------------------------------------------- regressão da RN-08
+    // Garantem que consumir as listas na compra confirmada não as consome quando a compra falha.
+
+    @Test
+    public void listasContinuamPendentesQuandoNenhumMercadoTemCotacaoValida() {
+        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00")
+                .falhandoAoCotar(new MercadoIndisponivelException("fora do ar"));
+        SistemaCompras s = sistema(m);
+        s.receberLista("ana", lista("LEI-0001", 1));
+        try {
+            s.fecharRodada();
+            fail("sem cotacao valida a rodada deveria falhar");
+        } catch (SemCotacaoValidaException esperado) {
+            // nenhuma compra foi feita
+        }
+
+        m.falhandoAoCotar(null); // o mercado volta ao ar
+        ResultadoRodada r = s.fecharRodada();
+
+        assertEquals("ana", r.getPedidos().get(0).getCompradorId());
+    }
+
+    @Test
+    public void listasContinuamPendentesQuandoNenhumMercadoAceitaACompra() {
+        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00")
+                .falhandoAoComprar(new MercadoIndisponivelException("recusou"));
+        SistemaCompras s = sistema(m);
+        s.receberLista("ana", lista("LEI-0001", 1));
+        try {
+            s.fecharRodada();
+            fail("sem compra aceita a rodada deveria falhar");
+        } catch (CompraNaoRealizadaException esperado) {
+            // nenhuma compra foi confirmada
+        }
+
+        m.falhandoAoComprar(null); // o mercado volta a aceitar
+        ResultadoRodada r = s.fecharRodada();
+
+        assertEquals("ana", r.getPedidos().get(0).getCompradorId());
+    }
 }

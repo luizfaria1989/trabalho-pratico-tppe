@@ -244,25 +244,4 @@ public class CaracterizacaoFecharRodadaTest {
         }
         assertEquals(1, m.chamadasComprar);
     }
-
-    @Test
-    public void legadoCompraDeNovoSeOSalvamentoFalhou() {
-        repo.falhandoNoSalvar(2, new PersistenciaException("banco caiu", null));
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 1));
-        s.receberLista("bia", lista("LEI-0001", 1));
-        try {
-            s.fecharRodada();
-            fail("a falha do repositório deveria propagar");
-        } catch (PersistenciaException esperado) {
-            // as listas não foram consumidas
-        }
-
-        ResultadoRodada segunda = s.fecharRodada();
-
-        assertEquals(2, m.chamadasComprar);
-        assertEquals(2, segunda.getPedidos().size());
-        assertEquals(3, repo.salvos.size()); // ana duas vezes + bia
-    }
 }
