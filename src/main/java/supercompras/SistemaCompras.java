@@ -83,7 +83,7 @@ public class SistemaCompras {
         Map<String, BigDecimal> precosDoVencedor = compra.cotacao().precos();
         String protocolo = compra.protocolo();
         ResultadoRodada r = new ResultadoRodada();
-        r.mercadoVencedor = vencedor.nome();
+        r.mercadoVencedor = compra.cotacao().nome();
         r.protocolo = protocolo;
         BigDecimal freteLote = compra.cotacao().frete();
         // divide entre os compradores
@@ -104,8 +104,14 @@ public class SistemaCompras {
         return Collections.unmodifiableMap(lote);
     }
 
-    /** Uma cotação de um mercado. A RN-08 percorre todas, da menor para a maior. */
-    private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, BigDecimal frete, BigDecimal total) {
+    /**
+     * Uma cotação de um mercado. A RN-08 percorre todas, da menor para a maior.
+     *
+     * <p>{@code nome} é o nome lido uma única vez, na cotação: o mercado é externo e não
+     * confiável, então nunca é consultado de novo (ele poderia responder outro nome).
+     */
+    private record Cotacao(Mercado mercado, String nome, Map<String, BigDecimal> precos,
+            BigDecimal frete, BigDecimal total) {
     }
 
     /** RN-05: arredonda para 2 casas com HALF_EVEN, linha a linha. */
@@ -131,7 +137,7 @@ public class SistemaCompras {
             cotarMercado(m, lote).ifPresent(cotacoes::add);
         }
         cotacoes.sort(Comparator.comparing(Cotacao::total)
-                .thenComparing(c -> c.mercado().nome()));
+                .thenComparing(Cotacao::nome));
         return cotacoes;
     }
 
@@ -160,7 +166,7 @@ public class SistemaCompras {
                 return Optional.empty();
             }
             BigDecimal total = totalDosItens(copia, lote).add(arredondar(frete));
-            return Optional.of(new Cotacao(m, copia, frete, total));
+            return Optional.of(new Cotacao(m, nome, copia, frete, total));
         } catch (MercadoIndisponivelException | RuntimeException e) {
             registrarDesqualificacao(nome, sanitizarLog(e.getClass().getSimpleName()));
             return Optional.empty();
@@ -228,7 +234,7 @@ public class SistemaCompras {
             Pedido p = new Pedido();
             p.setId(protocolo + "-" + c);
             p.setCompradorId(c);
-            p.setMercado(vencedor.nome());
+            p.setMercado(r.mercadoVencedor);
             p.setProtocolo(protocolo);
             p.setItens(listasDaRodada.get(c));
             p.setValoresPorSku(f.valoresPorComprador().get(c));
