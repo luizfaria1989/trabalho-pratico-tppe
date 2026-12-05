@@ -6,6 +6,8 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.fail;
 
+import java.math.BigDecimal;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -135,5 +137,12 @@ public class CotacaoECompraTest {
         } catch (IllegalArgumentException esperado) {
             assertTrue(esperado.getMessage().contains("repositório"));
         }
+    }
+    @Test
+    public void invarianteDaFilaDeCotacoesExigeOrdemCrescente() {
+        assertTrue(SistemaCompras.emOrdemCrescenteDeTotal(
+                List.of(new BigDecimal("1.00"), new BigDecimal("1.00"), new BigDecimal("2.00"))));
+        assertFalse(SistemaCompras.emOrdemCrescenteDeTotal(
+                List.of(new BigDecimal("2.00"), new BigDecimal("1.00"))));
     }
 }
