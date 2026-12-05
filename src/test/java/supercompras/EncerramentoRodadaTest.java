@@ -1,6 +1,7 @@
 package supercompras;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
@@ -8,6 +9,10 @@ import static supercompras.CaracterizacaoReceberListaTest.lista;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
 import org.junit.Test;
 
@@ -139,6 +144,42 @@ public class EncerramentoRodadaTest {
         } catch (Error e) {
             assertSame(erroDaJvm, e);
         }
+    }
+
+    @Test
+    public void falhaDePersistenciaERegistradaEmLogDeUmaLinha() {
+        List<LogRecord> registros = new ArrayList<>();
+        Handler capturador = new Handler() {
+            @Override public void publish(LogRecord registro) { registros.add(registro); }
+            @Override public void flush() { }
+            @Override public void close() { }
+        };
+        Logger raiz = Logger.getLogger("");
+        raiz.addHandler(capturador);
+        try {
+            // nome e protocolo vêm do mercado: sistema externo, não confiável (RN-11)
+            repo.falhandoNoSalvar(1, new PersistenciaException("banco caiu", null));
+            SistemaCompras s = sistemaComTresCompradores(mercado("Mercado\nMalicioso")
+                    .comPreco("LEI-0001", "1.00").comProtocolo("P-42\r\nFALSO"));
+            try {
+                s.fecharRodada();
+                fail("a falha de persistencia deveria ser informada");
+            } catch (PersistenciaException esperado) {
+                // o log é feito antes de lançar
+            }
+        } finally {
+            raiz.removeHandler(capturador);
+        }
+
+        boolean registrouAFalha = false;
+        for (LogRecord r : registros) {
+            String mensagem = String.valueOf(r.getMessage());
+            assertFalse("log com quebra de linha: " + mensagem, mensagem.contains("\n") || mensagem.contains("\r"));
+            if (r.getLevel().intValue() >= Level.WARNING.intValue() && mensagem.contains("P-42")) {
+                registrouAFalha = true;
+            }
+        }
+        assertTrue("a falha de persistencia deveria ser registrada em WARNING com o protocolo", registrouAFalha);
     }
 
     // ---------------------------------------------------------------- regressão da RN-08
