@@ -136,13 +136,8 @@ public class CaracterizacaoFecharRodadaTest {
 
         s.fecharRodada();
 
-        assertEquals(List.of(
-                "cotar:M",
-                "frete:M",        // o frete agora é parte da cotação
-                "comprar:M",
-                "nome:M",
-                "nome:M", "salvar:ana",
-                "nome:M", "salvar:bia"), eventos);
+        assertEquals(List.of("nome:M", "cotar:M", "frete:M", "comprar:M",
+                "nome:M", "nome:M", "salvar:ana", "nome:M", "salvar:bia"), eventos);
     }
 
     @Test
@@ -154,8 +149,8 @@ public class CaracterizacaoFecharRodadaTest {
 
         s.fecharRodada();
 
-        assertEquals(List.of("cotar:Fora", "nome:Fora", "cotar:Ok", "frete:Ok", "comprar:Ok",
-        "nome:Ok", "nome:Ok", "salvar:ana"), eventos);
+        assertEquals(List.of("nome:Fora", "cotar:Fora", "nome:Ok", "cotar:Ok", "frete:Ok",
+                "comprar:Ok", "nome:Ok", "nome:Ok", "salvar:ana"), eventos);
     }
 
     @Test
@@ -172,7 +167,8 @@ public class CaracterizacaoFecharRodadaTest {
         } catch (PersistenciaException esperado) {
             // o pedido de bia nem chegou a ser montado
         }
-        assertEquals(List.of("cotar:M", "frete:M", "comprar:M", "nome:M", "nome:M", "salvar:ana"), eventos);
+        assertEquals(List.of("nome:M", "cotar:M", "frete:M", "comprar:M",
+                "nome:M", "nome:M", "salvar:ana"), eventos);
     }
 
     // ---------------------------------------------------------------- frete

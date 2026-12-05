@@ -99,7 +99,12 @@ public class SistemaCompras {
     private List<Cotacao> cotarMercados(Map<String, Integer> lote) {
         List<Cotacao> cotacoes = new ArrayList<>();
         for (Mercado m : mercados) {
+            String nome = null;
             try {
+                nome = m.nome();
+                if (nome == null || nome.isBlank()) {
+                    continue;
+                }
                 Map<String, BigDecimal> precos = m.cotarPrecosUnitarios(lote);
                 boolean todosOsPrecosValidos = true;
                 for (String sku : lote.keySet()) {
@@ -120,7 +125,7 @@ public class SistemaCompras {
                 BigDecimal total = itens.add(arredondar(frete));
                 cotacoes.add(new Cotacao(m, precos, frete, total));
             } catch (MercadoIndisponivelException | RuntimeException e) {
-                System.out.println("erro no mercado " + m.nome());
+                System.out.println("erro no mercado " + nome);
             }
         }
         cotacoes.sort(Comparator.comparing(Cotacao::total)
