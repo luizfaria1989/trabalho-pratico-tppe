@@ -243,7 +243,9 @@ public class SistemaCompras {
             }
         }
         if (primeiraFalha != null) {
-            throw primeiraFalha;
+            // RN-10: a compra já foi confirmada; protocolo e mercado permitem reconciliar
+            throw new PersistenciaException("compra confirmada, mas houve falha ao salvar pedidos; protocolo "
+                    + protocolo + ", mercado " + r.mercadoVencedor, primeiraFalha);
         }
         return f.totalLote();
     }
