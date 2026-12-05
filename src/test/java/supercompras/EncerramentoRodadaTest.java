@@ -83,4 +83,23 @@ public class EncerramentoRodadaTest {
             assertSame(falhaDoBanco, e.getCause());
         }
     }
+
+    @Test
+    public void demaisFalhasDePersistenciaFicamSuprimidas() {
+        RuntimeException falhaDaAna = new PersistenciaException("falhou ana", null);
+        RuntimeException falhaDoCaio = new PersistenciaException("falhou caio", null);
+        repo.falhandoNoSalvar(1, falhaDaAna).falhandoNoSalvar(3, falhaDoCaio);
+        SistemaCompras s = sistemaComTresCompradores(mercado("M").comPreco("LEI-0001", "1.00"));
+
+        try {
+            s.fecharRodada();
+            fail("as falhas de persistencia deveriam ser informadas");
+        } catch (PersistenciaException e) {
+            assertSame("a causa deve ser a primeira falha", falhaDaAna, e.getCause());
+            assertEquals(1, e.getSuppressed().length);
+            assertSame("as falhas seguintes ficam suprimidas", falhaDoCaio, e.getSuppressed()[0]);
+        }
+        assertEquals(1, repo.salvos.size());
+        assertEquals("bia", repo.salvos.get(0).getCompradorId());
+    }
 }
