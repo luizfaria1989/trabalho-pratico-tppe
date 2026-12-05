@@ -176,18 +176,6 @@ public class CaracterizacaoFecharRodadaTest {
         assertEquals(new BigDecimal("9.99"), r.getPedidos().get(0).getValoresPorSku().get("LEI-0001"));
     }
 
-    @Test
-    public void legadoAceitaProtocoloEmBranco() {
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00").comProtocolo("  ");
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        ResultadoRodada r = s.fecharRodada();
-
-        assertEquals("  ", r.getProtocolo());
-        assertEquals("  -ana", r.getPedidos().get(0).getId());
-    }
-
     // ---------------------------------------------------------------- ordem das chamadas
 
     @Test

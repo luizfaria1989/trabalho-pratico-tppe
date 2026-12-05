@@ -53,4 +53,16 @@ public class CotacaoECompraTest {
         assertEquals(1, falha.chamadasComprar);
         assertEquals(1, reserva.chamadasComprar);
     }
+    @Test
+    public void protocoloEmBrancoContaComoCompraRecusada() {
+        MercadoFalso branco = mercado("Branco").comPreco("LEI-0001", "1.00").comProtocolo("  ");
+        MercadoFalso reserva = mercado("Reserva").comPreco("LEI-0001", "2.00").comProtocolo("P-9");
+        SistemaCompras s = sistema(branco, reserva);
+        s.receberLista("ana", lista("LEI-0001", 1));
+
+        ResultadoRodada r = s.fecharRodada();
+
+        assertEquals("Reserva", r.getMercadoVencedor());
+        assertEquals("P-9", r.getProtocolo());
+    }
 }

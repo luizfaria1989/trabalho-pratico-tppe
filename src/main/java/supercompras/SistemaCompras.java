@@ -106,7 +106,11 @@ public class SistemaCompras {
     private Compra comprarComFailOver(List<Cotacao> cotacoes, Map<String, Integer> lote) {
         for (Cotacao c : cotacoes) {
             try {
-                return new Compra(c, c.mercado().comprar(lote, c.precos()));
+                String protocolo = c.mercado().comprar(lote, c.precos());
+                if (protocolo == null || protocolo.isBlank()) {
+                    continue; // sem protocolo não há comprovante: a compra não vale
+                }
+                return new Compra(c, protocolo);
             } catch (MercadoIndisponivelException | RuntimeException e) {
                 // mercado recusou a compra: tenta o próximo da fila
             }
