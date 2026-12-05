@@ -1,6 +1,8 @@
 package supercompras;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static supercompras.CaracterizacaoReceberListaTest.lista;
 
@@ -61,5 +63,24 @@ public class EncerramentoRodadaTest {
         assertEquals(2, repo.salvos.size());
         assertEquals("ana", repo.salvos.get(0).getCompradorId());
         assertEquals("caio", repo.salvos.get(1).getCompradorId());
+    }
+
+    @Test
+    public void falhaDePersistenciaInformaProtocoloEMercadoParaReconciliar() {
+        // qualquer RuntimeException do repositório (não só PersistenciaException) deve ser embrulhada
+        RuntimeException falhaDoBanco = new IllegalStateException("conexao perdida");
+        repo.falhandoNoSalvar(1, falhaDoBanco);
+        SistemaCompras s = sistemaComTresCompradores(
+                mercado("Barato").comPreco("LEI-0001", "1.00").comProtocolo("P-42"));
+
+        try {
+            s.fecharRodada();
+            fail("a falha de persistencia deveria ser informada");
+        } catch (PersistenciaException e) {
+            String mensagem = e.getMessage();
+            assertTrue("mensagem sem o protocolo: " + mensagem, mensagem.contains("P-42"));
+            assertTrue("mensagem sem o mercado: " + mensagem, mensagem.contains("Barato"));
+            assertSame(falhaDoBanco, e.getCause());
+        }
     }
 }
