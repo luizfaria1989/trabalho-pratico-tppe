@@ -220,7 +220,7 @@ public class SistemaCompras {
             Map<String, Integer> lote, String protocolo,
             Map<String, BigDecimal> precosDoVencedor, BigDecimal freteLote) {
         Fracionador.Fracionamento f = Fracionador.calcular(lote, precosDoVencedor, listas, freteLote);
-        RuntimeException primeiraFalha = null;
+        List<RuntimeException> falhas = new ArrayList<>();
         for (String c : new TreeMap<>(listas).keySet()) {
             Pedido p = new Pedido();
             p.setId(protocolo + "-" + c);
@@ -237,15 +237,19 @@ public class SistemaCompras {
                 repo.salvar(p);
             } catch (RuntimeException e) {
                 // RN-10: a falha de um pedido não impede o salvamento dos demais
-                if (primeiraFalha == null) {
-                    primeiraFalha = e;
-                }
+                falhas.add(e);
             }
         }
-        if (primeiraFalha != null) {
+        if (!falhas.isEmpty()) {
             // RN-10: a compra já foi confirmada; protocolo e mercado permitem reconciliar
-            throw new PersistenciaException("compra confirmada, mas houve falha ao salvar pedidos; protocolo "
-                    + protocolo + ", mercado " + r.mercadoVencedor, primeiraFalha);
+            PersistenciaException erro = new PersistenciaException(
+                    "compra confirmada, mas houve falha ao salvar pedidos; protocolo "
+                    + protocolo + ", mercado " + r.mercadoVencedor, falhas.get(0));
+            // a primeira falha é a causa; as demais ficam suprimidas
+            for (RuntimeException outra : falhas.subList(1, falhas.size())) {
+                erro.addSuppressed(outra);
+            }
+            throw erro;
         }
         return f.totalLote();
     }
