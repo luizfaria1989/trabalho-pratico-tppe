@@ -1,6 +1,8 @@
 package supercompras;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -20,6 +22,9 @@ final class Fracionador {
             Map<String, Map<String, BigDecimal>> porComprador,
             Map<String, BigDecimal> subtotais,
             BigDecimal totalItens) {
+    }
+
+    record Resultado(List<Pedido> pedidos, BigDecimal totalLote) {
     }
 
     static Valores calcularValores(
@@ -72,6 +77,65 @@ final class Fracionador {
         }
 
         return new Valores(porComprador, subtotais, Dinheiro.deCentavos(totalItensEmCentavos));
+    }
+
+    static Resultado fracionar(
+            Map<String, Integer> lote,
+            Map<String, BigDecimal> precos,
+            Map<String, Map<String, Integer>> listas,
+            BigDecimal frete,
+            String protocolo,
+            String mercado) {
+
+        if (frete == null) {
+            throw new IllegalArgumentException("frete não pode ser nulo");
+        }
+        if (frete.signum() < 0) {
+            throw new IllegalArgumentException("frete não pode ser negativo");
+        }
+        if (protocolo == null || protocolo.isBlank()) {
+            throw new IllegalArgumentException("protocolo inválido");
+        }
+        if (mercado == null || mercado.isBlank()) {
+            throw new IllegalArgumentException("mercado inválido");
+        }
+        if (listas == null || listas.isEmpty()) {
+            throw new IllegalArgumentException("não há compradores");
+        }
+
+        Valores valores = calcularValores(lote, precos, listas);
+
+        String[] compradores = new TreeMap<>(listas).keySet().toArray(new String[0]);
+
+        long[] pesosFrete = new long[compradores.length];
+        for (int i = 0; i < compradores.length; i++) {
+            pesosFrete[i] = Dinheiro.emCentavos(valores.subtotais().get(compradores[i]));
+        }
+
+        long freteEmCentavos = Dinheiro.emCentavos(frete);
+        long[] fretes = DivisaoProporcional.repartir(freteEmCentavos, pesosFrete, compradores);
+
+        List<Pedido> pedidos = new ArrayList<>();
+        for (int i = 0; i < compradores.length; i++) {
+            String comprador = compradores[i];
+            BigDecimal subtotal = valores.subtotais().get(comprador);
+            BigDecimal freteDoComprador = Dinheiro.deCentavos(fretes[i]);
+
+            Pedido pedido = new Pedido();
+            pedido.setId(protocolo + "-" + comprador);
+            pedido.setCompradorId(comprador);
+            pedido.setMercado(mercado);
+            pedido.setProtocolo(protocolo);
+            pedido.setItens(new TreeMap<>(listas.get(comprador)));
+            pedido.setValoresPorSku(new TreeMap<>(valores.porComprador().get(comprador)));
+            pedido.setSubtotal(subtotal);
+            pedido.setFrete(freteDoComprador);
+            pedido.setTotal(subtotal.add(freteDoComprador));
+            pedidos.add(pedido);
+        }
+
+        BigDecimal totalLote = valores.totalItens().add(Dinheiro.deCentavos(freteEmCentavos));
+        return new Resultado(List.copyOf(pedidos), totalLote);
     }
 
     private static void validar(
