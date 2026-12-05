@@ -90,7 +90,7 @@ public class CaracterizacaoFecharRodadaTest {
     }
 
     @Test
-    public void legadoSkuAusenteValeZeroEOMercadoSemOItemVenceEDepoisQuebra() {
+    public void skuAusenteFalhaAoFracionar() {
         MercadoFalso semItem = mercado("SemItem").comPreco("LEI-0001", "5.00");
         MercadoFalso completo = mercado("Completo").comPreco("LEI-0001", "5.00").comPreco("ARZ-0002", "1.00");
         SistemaCompras s = sistema(completo, semItem);
@@ -98,9 +98,9 @@ public class CaracterizacaoFecharRodadaTest {
 
         try {
             s.fecharRodada();
-            fail("o legado deveria lançar NullPointerException");
-        } catch (NullPointerException esperado) {
-            // o vencedor (SemItem) não tem preço para ARZ-0002 na divisão
+            fail("o fracionamento deveria falhar sem preço para ARZ-0002");
+        } catch (IllegalArgumentException esperado) {
+            // o vencedor (SemItem) não tem preço para ARZ-0002; a RN-04 vai desqualificá-lo antes
         }
         assertEquals(1, semItem.chamadasComprar);
         assertEquals(0, completo.chamadasComprar);
@@ -265,8 +265,8 @@ public class CaracterizacaoFecharRodadaTest {
 
     // ---------------------------------------------------------------- frete
 
-    @Test(expected = NullPointerException.class)
-    public void legadoEngoleFalhaNoFreteEDepoisQuebraComNullPointerException() {
+    @Test(expected = IllegalArgumentException.class)
+    public void falhaNoFreteFalhaAoFracionar() {
         MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00")
                 .falhandoNoFrete(new MercadoIndisponivelException("sem frete"));
         SistemaCompras s = sistema(m);
@@ -284,8 +284,8 @@ public class CaracterizacaoFecharRodadaTest {
 
         try {
             s.fecharRodada();
-            fail("o legado deveria lançar NullPointerException");
-        } catch (NullPointerException esperado) {
+            fail("o fracionamento deveria falhar sem frete");
+        } catch (IllegalArgumentException esperado) {
             // a compra já foi feita e nenhum pedido foi salvo
         }
         assertEquals(1, m.chamadasComprar);
@@ -295,7 +295,7 @@ public class CaracterizacaoFecharRodadaTest {
     // ---------------------------------------------------------------- divisão e valores
 
     @Test
-    public void legadoCalculaOsValoresEmDoubleEDivideOFreteEmPartesIguais() {
+    public void calculaOsValoresComBigDecimalEDivideOFreteProporcional() {
         MercadoFalso m = mercado("Barato").comPreco("LEI-0001", "2.50").comPreco("ARZ-0002", "10.00")
                 .comFrete("9.00").comProtocolo("P-42");
         SistemaCompras s = sistema(m);
@@ -306,27 +306,28 @@ public class CaracterizacaoFecharRodadaTest {
 
         assertEquals("Barato", r.getMercadoVencedor());
         assertEquals("P-42", r.getProtocolo());
-        assertEquals(new BigDecimal("31.5"), r.getTotalLote());
+        assertEquals(new BigDecimal("31.50"), r.getTotalLote());
 
         Pedido ana = r.getPedidos().get(0);
         assertEquals("P-42-ana", ana.getId());
         assertEquals("ana", ana.getCompradorId());
         assertEquals("Barato", ana.getMercado());
         assertEquals("P-42", ana.getProtocolo());
-        assertEquals(new BigDecimal("5.0"), ana.getValoresPorSku().get("LEI-0001"));
-        assertEquals(new BigDecimal("10.0"), ana.getValoresPorSku().get("ARZ-0002"));
-        assertEquals(new BigDecimal("15.0"), ana.getSubtotal());
-        assertEquals(new BigDecimal("4.5"), ana.getFrete());
-        assertEquals(new BigDecimal("19.5"), ana.getTotal());
+        assertEquals(new BigDecimal("5.00"), ana.getValoresPorSku().get("LEI-0001"));
+        assertEquals(new BigDecimal("10.00"), ana.getValoresPorSku().get("ARZ-0002"));
+        assertEquals(new BigDecimal("15.00"), ana.getSubtotal());
+        assertEquals(new BigDecimal("6.00"), ana.getFrete());
+        assertEquals(new BigDecimal("21.00"), ana.getTotal());
 
         Pedido bia = r.getPedidos().get(1);
-        assertEquals(new BigDecimal("7.5"), bia.getSubtotal());
-        assertEquals(new BigDecimal("4.5"), bia.getFrete());
-        assertEquals(new BigDecimal("12.0"), bia.getTotal());
+        assertEquals(new BigDecimal("7.50"), bia.getValoresPorSku().get("LEI-0001"));
+        assertEquals(new BigDecimal("7.50"), bia.getSubtotal());
+        assertEquals(new BigDecimal("3.00"), bia.getFrete());
+        assertEquals(new BigDecimal("10.50"), bia.getTotal());
     }
 
     @Test
-    public void legadoPerdeCentavosNosArredondamentos() {
+    public void naoPerdeCentavosNosArredondamentos() {
         MercadoFalso m = mercado("M").comPreco("LEI-0001", "0.333").comFrete("10.00");
         SistemaCompras s = sistema(m);
         s.receberLista("ana", lista("LEI-0001", 1));
@@ -335,17 +336,30 @@ public class CaracterizacaoFecharRodadaTest {
 
         ResultadoRodada r = s.fecharRodada();
 
-        // RN-05 daria 1.00 (0.333 x 3) + 10.00 = 11.00
-        assertEquals(new BigDecimal("10.99"), r.getTotalLote());
-        for (Pedido p : r.getPedidos()) {
-            assertEquals(new BigDecimal("0.33"), p.getSubtotal());
-            assertEquals(new BigDecimal("3.33"), p.getFrete());
-            assertEquals(new BigDecimal("3.66"), p.getTotal());
-        }
+        // RN-05: 0.333 x 3 = 0.999 -> 1.00; RN-07 reparte o frete proporcionalmente
+        assertEquals(new BigDecimal("11.00"), r.getTotalLote());
+
+        Pedido ana = r.getPedidos().get(0);
+        assertEquals(new BigDecimal("0.34"), ana.getSubtotal());
+        assertEquals(new BigDecimal("3.40"), ana.getFrete());
+        assertEquals(new BigDecimal("3.74"), ana.getTotal());
+
+        Pedido bia = r.getPedidos().get(1);
+        assertEquals(new BigDecimal("0.33"), bia.getSubtotal());
+        assertEquals(new BigDecimal("3.30"), bia.getFrete());
+        assertEquals(new BigDecimal("3.63"), bia.getTotal());
+
+        Pedido caio = r.getPedidos().get(2);
+        assertEquals(new BigDecimal("0.33"), caio.getSubtotal());
+        assertEquals(new BigDecimal("3.30"), caio.getFrete());
+        assertEquals(new BigDecimal("3.63"), caio.getTotal());
+
+        BigDecimal somaDosTotais = ana.getTotal().add(bia.getTotal()).add(caio.getTotal());
+        assertEquals(new BigDecimal("11.00"), somaDosTotais);
     }
 
     @Test
-    public void legadoDevolveOsPedidosNaOrdemDeChegada() {
+    public void devolveOsPedidosEmOrdemDeComprador() {
         MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
         SistemaCompras s = sistema(m);
         s.receberLista("zeca", lista("LEI-0001", 1));
@@ -353,9 +367,9 @@ public class CaracterizacaoFecharRodadaTest {
 
         ResultadoRodada r = s.fecharRodada();
 
-        assertEquals("zeca", r.getPedidos().get(0).getCompradorId());
-        assertEquals("ana", r.getPedidos().get(1).getCompradorId());
-        assertEquals("zeca", repo.salvos.get(0).getCompradorId());
+        assertEquals("ana", r.getPedidos().get(0).getCompradorId());
+        assertEquals("zeca", r.getPedidos().get(1).getCompradorId());
+        assertEquals("ana", repo.salvos.get(0).getCompradorId());
     }
 
     @Test
@@ -399,7 +413,7 @@ public class CaracterizacaoFecharRodadaTest {
         assertEquals(1, m.chamadasComprar);
         assertEquals(0, m.loteComprado.size());
         assertEquals(0, r.getPedidos().size());
-        assertEquals(new BigDecimal("0.0"), r.getTotalLote());
+        assertEquals(new BigDecimal("0.00"), r.getTotalLote());
     }
 
     @Test
