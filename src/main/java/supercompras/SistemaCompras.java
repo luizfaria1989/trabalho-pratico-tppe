@@ -220,6 +220,7 @@ public class SistemaCompras {
             Map<String, Integer> lote, String protocolo,
             Map<String, BigDecimal> precosDoVencedor, BigDecimal freteLote) {
         Fracionador.Fracionamento f = Fracionador.calcular(lote, precosDoVencedor, listas, freteLote);
+        RuntimeException primeiraFalha = null;
         for (String c : new TreeMap<>(listas).keySet()) {
             Pedido p = new Pedido();
             p.setId(protocolo + "-" + c);
@@ -232,7 +233,17 @@ public class SistemaCompras {
             p.setFrete(f.fretes().get(c));
             p.setTotal(f.subtotais().get(c).add(f.fretes().get(c)));
             r.pedidos.add(p);
-            repo.salvar(p);
+            try {
+                repo.salvar(p);
+            } catch (RuntimeException e) {
+                // RN-10: a falha de um pedido não impede o salvamento dos demais
+                if (primeiraFalha == null) {
+                    primeiraFalha = e;
+                }
+            }
+        }
+        if (primeiraFalha != null) {
+            throw primeiraFalha;
         }
         return f.totalLote();
     }
