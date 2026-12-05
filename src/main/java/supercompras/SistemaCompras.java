@@ -252,6 +252,9 @@ public class SistemaCompras {
             for (RuntimeException outra : falhas.subList(1, falhas.size())) {
                 erro.addSuppressed(outra);
             }
+            // RN-11: protocolo e nome vêm do mercado; no log, nunca permitir quebra de linha
+            LOGGER.warning("Falha ao salvar " + falhas.size() + " pedido(s) de compra confirmada; protocolo "
+                    + sanitizarLog(protocolo) + ", mercado " + sanitizarLog(r.mercadoVencedor));
             throw erro;
         }
         return f.totalLote();
