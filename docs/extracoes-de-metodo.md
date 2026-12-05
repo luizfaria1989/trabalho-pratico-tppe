@@ -107,6 +107,30 @@ encerramento da rodada e formato do resultado, e serão corrigidos pela dupla
 | 4 | `pedirFrete(vencedor, lote)` | Extrair Método (*Extract Function*) | Cotação e compra (RN-04, RN-05) | `f4b7846` |
 | 5 | `fracionarESalvar(r, vencedor, protocolo, melhorPrecos, freteLote)` | Extrair Método (*Extract Function*) | Divisão (RN-07, RN-09) e Rodada e banco (RN-10) | `47b0999` |
 
+> **Nota (dezembro/2026).** Estas cinco extrações descrevem o estado do código
+> logo após a refatoração estrutural, e duas delas não existem mais:
+>
+> - **`comprarNoVencedor` (#3)** foi substituído por `comprarComFailOver` no TDD
+>   da RN-08 (`385e5ce`), que percorre todas as cotações da mais barata para a
+>   mais cara em vez de comprar só na primeira.
+> - **`pedirFrete` (#4)** foi absorvido por `cotarMercados` no TDD da RN-05
+>   (`bef6a2a`): o frete passou a ser pedido durante a cotação, para entrar no
+>   total que escolhe o mercado, e guardado no `record Cotacao`.
+>
+> A rede de proteção citada na linha #2 também mudou: os testes
+> `legadoEscolheOMenorTotalDosItensIgnorandoOFrete` e
+> `legadoEmEmpateVenceOPrimeiroDaLista` foram removidos nos commits que
+> corrigiram os defeitos que eles documentavam, e hoje o papel deles é cumprido
+> por `oFreteEntraNaEscolhaDoMercado` e `emEmpateVenceOMercadoDeMenorNome`, em
+> `CotacaoECompraTest`. O mesmo vale para a linha #3, cuja proteção
+> `legadoNaoFazFailOverEAceitaCompraQueFalhouComProtocoloNulo` deu lugar a
+> `quandoACompraFalhaTentaOProximoMercado` e
+> `protocoloEmBrancoContaComoCompraRecusada`.
+>
+> Depois disso, `cotarMercados` passou por mais duas extrações, documentadas no
+> `RELATORIO.md`: `totalDosItens` (`b1d1ab3`) e `cotarMercado` devolvendo
+> `Optional<Cotacao>` (`dfdc109`).
+
 ---
 
 ## 1. `agruparLote()` (`35b71c9`)
