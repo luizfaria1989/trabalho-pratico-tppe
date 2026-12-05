@@ -66,38 +66,11 @@ public class CaracterizacaoFecharRodadaTest {
     // ---------------------------------------------------------------- cotação
 
     @Test
-    public void skuAusenteFalhaAoFracionar() {
-        MercadoFalso semItem = mercado("SemItem").comPreco("LEI-0001", "5.00");
-        MercadoFalso completo = mercado("Completo").comPreco("LEI-0001", "5.00").comPreco("ARZ-0002", "1.00");
-        SistemaCompras s = sistema(completo, semItem);
-        s.receberLista("ana", lista("LEI-0001", 1, "ARZ-0002", 1));
-
-        try {
-            s.fecharRodada();
-            fail("o fracionamento deveria falhar sem preço para ARZ-0002");
-        } catch (IllegalArgumentException esperado) {
-            // o vencedor (SemItem) não tem preço para ARZ-0002; a RN-04 vai desqualificá-lo antes
-        }
-        assertEquals(1, semItem.chamadasComprar);
-        assertEquals(0, completo.chamadasComprar);
-    }
-
-    @Test
     public void legadoDesqualificaMercadoQueLancaExcecaoNaCotacao() {
         MercadoFalso fora = mercado("Fora").falhandoAoCotar(new MercadoIndisponivelException("fora do ar"));
         MercadoFalso bug = mercado("Bug").falhandoAoCotar(new IllegalStateException("bug"));
         MercadoFalso ok = mercado("Ok").comPreco("LEI-0001", "9.00");
         SistemaCompras s = sistema(fora, bug, ok);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        assertEquals("Ok", s.fecharRodada().getMercadoVencedor());
-    }
-
-    @Test
-    public void legadoEngoleErrorDaCotacao() {
-        MercadoFalso quebrado = mercado("Quebrado").falhandoAoCotar(new StackOverflowError());
-        MercadoFalso ok = mercado("Ok").comPreco("LEI-0001", "9.00");
-        SistemaCompras s = sistema(quebrado, ok);
         s.receberLista("ana", lista("LEI-0001", 1));
 
         assertEquals("Ok", s.fecharRodada().getMercadoVencedor());

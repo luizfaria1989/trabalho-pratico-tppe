@@ -1,6 +1,6 @@
 package supercompras;
 
-import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertEquals;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,15 +13,40 @@ public class CotacaoMercadoTest {
     public void rn04_deveDesqualificarMercadoQuandoFaltarSkuDoLote() {
         List<String> eventos = new ArrayList<>();
         MercadoFalso mercadoIncompleto = new MercadoFalso("MercadoIncompleto", eventos)
-                .comPreco("ARR-0001", "5.00")
+                .comPreco("ARR-0001", "1.00")
                 .comFrete("0.00")
                 .comProtocolo("PROT-001");
+        MercadoFalso mercadoValido = new MercadoFalso("MercadoValido", eventos)
+                .comPreco("ARR-0001", "10.00")
+                .comPreco("FEI-0002", "10.00")
+                .comFrete("0.00")
+                .comProtocolo("PROT-002");
 
         SistemaCompras sistema = new SistemaCompras(
-                List.of(mercadoIncompleto),
+                List.of(mercadoIncompleto, mercadoValido),
                 new RepositorioEmMemoria());
         sistema.receberLista("ana", Map.of("ARR-0001", 1, "FEI-0002", 1));
 
-        assertThrows(SemCotacaoValidaException.class, sistema::fecharRodada);
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertEquals("MercadoValido", resultado.getMercadoVencedor());
+    }
+
+    @Test(expected = AssertionError.class)
+    public void rn04_devePropagarErrorLancadoPeloMercado() {
+        List<String> eventos = new ArrayList<>();
+        MercadoFalso mercadoComErroJvm = new MercadoFalso("MercadoErroJvm", eventos)
+                .falhandoAoCotar(new AssertionError("falha critica na JVM"));
+        MercadoFalso mercadoValido = new MercadoFalso("MercadoValido", eventos)
+                .comPreco("ARR-0001", "10.00")
+                .comFrete("0.00")
+                .comProtocolo("PROT-002");
+
+        SistemaCompras sistema = new SistemaCompras(
+                List.of(mercadoComErroJvm, mercadoValido),
+                new RepositorioEmMemoria());
+        sistema.receberLista("ana", Map.of("ARR-0001", 1));
+
+        sistema.fecharRodada();
     }
 }
