@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
 import java.util.logging.Logger;
+import java.util.regex.Pattern;
 
 /**
  * Compras coletivas de supermercado.
@@ -23,12 +24,19 @@ public class SistemaCompras {
 
     private static final Logger LOGGER = Logger.getLogger(SistemaCompras.class.getName());
 
+    /** Padrão de caracteres de controle usados em tentativas de Log Injection. */
+    private static final Pattern CONTROLE_LOG = Pattern.compile("[\\r\\n\\p{Cntrl}]");
+
     /** Log seguro: nunca deixa o valor de um mercado injetar linhas no log. */
     private static String sanitizarLog(String valor) {
         if (valor == null) {
             return "<nulo>";
         }
-        return valor.replaceAll("[\\r\\n\\p{Cntrl}]", " ");
+        return CONTROLE_LOG.matcher(valor).replaceAll(" ");
+    }
+
+    private static void registrarDesqualificacao(String nome, String motivo) {
+        LOGGER.warning("Mercado desqualificado (" + sanitizarLog(nome) + "): " + motivo);
     }
 
     public SistemaCompras(List<Mercado> mercados, PedidoRepositorio repo) {
@@ -73,14 +81,9 @@ public class SistemaCompras {
 
     private Map<String, Integer> agruparLote() {
         Map<String, Integer> lote = new TreeMap<>();
-        for (String c : listas.keySet()) {
-            Map<String, Integer> l = listas.get(c);
-            for (String sku : l.keySet()) {
-                if (lote.containsKey(sku)) {
-                    lote.put(sku, lote.get(sku) + l.get(sku));
-                } else {
-                    lote.put(sku, l.get(sku));
-                }
+        for (Map<String, Integer> itensComprador : listas.values()) {
+            for (Map.Entry<String, Integer> item : itensComprador.entrySet()) {
+                lote.merge(item.getKey(), item.getValue(), Integer::sum);
             }
         }
         // RN-03: o lote entregue aos mercados é imutável
@@ -111,38 +114,51 @@ public class SistemaCompras {
     private List<Cotacao> cotarMercados(Map<String, Integer> lote) {
         List<Cotacao> cotacoes = new ArrayList<>();
         for (Mercado m : mercados) {
-            String nome = null;
-            try {
-                nome = m.nome();
-                if (nome == null || nome.isBlank()) {
-                    LOGGER.warning("Mercado desqualificado: nome invalido (" + sanitizarLog(nome) + ")");
-                    continue;
-                }
-                Map<String, BigDecimal> precos = m.cotarPrecosUnitarios(lote);
-                if (precos == null) {
-                    LOGGER.warning("Mercado desqualificado (" + sanitizarLog(nome) + "): mapa de precos nulo");
-                    continue;
-                }
-                if (!temPrecoValidoParaTodoOLote(precos, lote, nome)) {
-                    continue;
-                }
-                // RN-04: cópia defensiva — os preços valem no instante da cotação
-                Map<String, BigDecimal> copia = Map.copyOf(precos);
-                BigDecimal frete = m.frete(lote);
-                if (frete == null || frete.compareTo(BigDecimal.ZERO) < 0) {
-                    LOGGER.warning("Mercado desqualificado (" + sanitizarLog(nome) + "): frete invalido");
-                    continue;
-                }
-                BigDecimal total = totalDosItens(copia, lote).add(arredondar(frete));
-                cotacoes.add(new Cotacao(m, copia, frete, total));
-            } catch (MercadoIndisponivelException | RuntimeException e) {
-                LOGGER.warning("Mercado desqualificado (" + sanitizarLog(nome) + "): "
-                        + sanitizarLog(e.getClass().getSimpleName()));
-            }
+            cotarMercado(m, lote).ifPresent(cotacoes::add);
         }
         cotacoes.sort(Comparator.comparing(Cotacao::total)
                 .thenComparing(c -> c.mercado().nome()));
         return cotacoes;
+    }
+
+    /** RN-04: executa a cotação defensiva de um único mercado. */
+    private Optional<Cotacao> cotarMercado(Mercado m, Map<String, Integer> lote) {
+        String nome = null;
+        try {
+            nome = m.nome();
+            if (!nomeValido(nome)) {
+                LOGGER.warning("Mercado desqualificado: nome invalido (" + sanitizarLog(nome) + ")");
+                return Optional.empty();
+            }
+            Map<String, BigDecimal> precos = m.cotarPrecosUnitarios(lote);
+            if (precos == null) {
+                registrarDesqualificacao(nome, "mapa de precos nulo");
+                return Optional.empty();
+            }
+            if (!temPrecoValidoParaTodoOLote(precos, lote, nome)) {
+                return Optional.empty();
+            }
+            // RN-04: cópia defensiva — os preços valem no instante da cotação
+            Map<String, BigDecimal> copia = Map.copyOf(precos);
+            BigDecimal frete = m.frete(lote);
+            if (!freteValido(frete)) {
+                registrarDesqualificacao(nome, "frete invalido");
+                return Optional.empty();
+            }
+            BigDecimal total = totalDosItens(copia, lote).add(arredondar(frete));
+            return Optional.of(new Cotacao(m, copia, frete, total));
+        } catch (MercadoIndisponivelException | RuntimeException e) {
+            registrarDesqualificacao(nome, sanitizarLog(e.getClass().getSimpleName()));
+            return Optional.empty();
+        }
+    }
+
+    private static boolean nomeValido(String nome) {
+        return nome != null && !nome.isBlank();
+    }
+
+    private static boolean freteValido(BigDecimal frete) {
+        return frete != null && frete.compareTo(BigDecimal.ZERO) >= 0;
     }
 
     /** RN-04: o mercado precisa ter preço válido para todos os SKUs do lote. */
@@ -151,8 +167,7 @@ public class SistemaCompras {
         for (String sku : lote.keySet()) {
             BigDecimal p = precos.get(sku);
             if (p == null || p.compareTo(PRECO_MINIMO) < 0) {
-                LOGGER.warning("Mercado desqualificado (" + sanitizarLog(nome)
-                        + "): preco invalido para SKU " + sanitizarLog(sku));
+                registrarDesqualificacao(nome, "preco invalido para SKU " + sanitizarLog(sku));
                 return false;
             }
         }
