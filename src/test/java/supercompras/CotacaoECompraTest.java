@@ -65,4 +65,13 @@ public class CotacaoECompraTest {
         assertEquals("Reserva", r.getMercadoVencedor());
         assertEquals("P-9", r.getProtocolo());
     }
+    @Test
+    public void oFreteEntraNaEscolhaDoMercado() {
+        MercadoFalso caro = mercado("Caro").comPreco("LEI-0001", "2.00").comFrete("100.00");
+        MercadoFalso barato = mercado("Barato").comPreco("LEI-0001", "2.10").comFrete("0.00");
+        SistemaCompras s = sistema(caro, barato);
+        s.receberLista("ana", lista("LEI-0001", 1));
+
+        assertEquals("Barato", s.fecharRodada().getMercadoVencedor());
+    }
 }
