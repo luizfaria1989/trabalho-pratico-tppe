@@ -43,8 +43,8 @@ public class SistemaCompras {
         r.protocolo = protocolo;
         BigDecimal freteLote = pedirFrete(vencedor, lote);
         // divide entre os compradores
-        double totalLote = fracionarESalvar(r, vencedor, protocolo, melhorPrecos, freteLote);
-        r.totalLote = BigDecimal.valueOf(Math.round(totalLote * 100) / 100.0);
+        BigDecimal totalLote = fracionarESalvar(r, vencedor, lote, protocolo, melhorPrecos, freteLote);
+        r.totalLote = totalLote;
         listas.clear();
         return r;
     }
@@ -118,34 +118,24 @@ public class SistemaCompras {
         return freteLote;
     }
 
-    private double fracionarESalvar(ResultadoRodada r, Mercado vencedor, String protocolo,
+    private BigDecimal fracionarESalvar(ResultadoRodada r, Mercado vencedor,
+            Map<String, Integer> lote, String protocolo,
             Map<String, BigDecimal> melhorPrecos, BigDecimal freteLote) {
-        double totalLote = 0;
-        for (String c : listas.keySet()) {
-            Map<String, Integer> l = listas.get(c);
+        Fracionador.Fracionamento f = Fracionador.calcular(lote, melhorPrecos, listas, freteLote);
+        for (String c : new TreeMap<>(listas).keySet()) {
             Pedido p = new Pedido();
             p.setId(protocolo + "-" + c);
             p.setCompradorId(c);
             p.setMercado(vencedor.nome());
             p.setProtocolo(protocolo);
-            p.setItens(l);
-            double sub = 0;
-            Map<String, BigDecimal> valores = new HashMap<>();
-            for (String sku : l.keySet()) {
-                double v = melhorPrecos.get(sku).doubleValue() * l.get(sku);
-                v = Math.round(v * 100) / 100.0;
-                valores.put(sku, BigDecimal.valueOf(v));
-                sub += v;
-            }
-            p.setValoresPorSku(valores);
-            p.setSubtotal(BigDecimal.valueOf(sub));
-            double f = freteLote.doubleValue() / listas.size();
-            p.setFrete(BigDecimal.valueOf(Math.round(f * 100) / 100.0));
-            p.setTotal(BigDecimal.valueOf(Math.round((sub + f) * 100) / 100.0));
-            totalLote += sub + f;
+            p.setItens(listas.get(c));
+            p.setValoresPorSku(f.valoresPorComprador().get(c));
+            p.setSubtotal(f.subtotais().get(c));
+            p.setFrete(f.fretes().get(c));
+            p.setTotal(f.subtotais().get(c).add(f.fretes().get(c)));
             r.pedidos.add(p);
             repo.salvar(p);
         }
-        return totalLote;
+        return f.totalLote();
     }
 }

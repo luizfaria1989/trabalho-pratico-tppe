@@ -39,7 +39,10 @@ final class DivisaoProporcional {
             somaPesos = somaPesos.add(BigInteger.valueOf(pesos[i]));
         }
         if (somaPesos.signum() == 0) {
-            throw new IllegalArgumentException("a soma dos pesos deve ser positiva");
+            if (totalCentavos != 0) {
+                throw new IllegalArgumentException("não há peso para repartir um total positivo");
+            }
+            return new long[n];
         }
 
         long[] partes = new long[n];
