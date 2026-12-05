@@ -51,17 +51,6 @@ public class CaracterizacaoFecharRodadaTest {
         assertEquals(lista("ARZ-0002", 1, "LEI-0001", 5), m.lotesCotados.get(0));
     }
 
-    @Test
-    public void legadoEntregaOMesmoLoteMutavelParaCotacaoECompra() {
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 2));
-
-        s.fecharRodada();
-
-        assertSame(m.lotesCotados.get(0), m.loteComprado);
-        m.loteComprado.put("XXX-9999", 1); // não lança: o lote é mutável
-    }
 
     // ---------------------------------------------------------------- cotação
 
