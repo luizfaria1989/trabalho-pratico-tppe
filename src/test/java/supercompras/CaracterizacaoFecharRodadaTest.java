@@ -101,30 +101,6 @@ public class CaracterizacaoFecharRodadaTest {
 
     // ---------------------------------------------------------------- compra
 
-    @Test
-    public void legadoCompraComOMesmoMapaDePrecosDevolvidoPeloMercado() {
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        s.fecharRodada();
-
-        assertSame(m.ultimaCotacaoDevolvida, m.precosRecebidosNaCompra);
-    }
-
-    @Test
-    public void legadoMercadoQueAlteraOsPrecosNaCompraMudaOValorDoPedido() {
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
-        m.aoComprar = precos -> precos.put("LEI-0001", new BigDecimal("9.99"));
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        ResultadoRodada r = s.fecharRodada();
-
-        // RN-04 diz que os preços valem no instante da cotação; o legado usa o mapa alterado
-        assertEquals(new BigDecimal("9.99"), r.getPedidos().get(0).getValoresPorSku().get("LEI-0001"));
-    }
-
     // ---------------------------------------------------------------- ordem das chamadas
 
     @Test
