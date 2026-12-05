@@ -1,6 +1,7 @@
 package supercompras;
 
 import static org.junit.Assert.assertEquals;
+import java.math.BigDecimal;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -8,7 +9,60 @@ import java.util.Map;
 import org.junit.Test;
 
 public class CotacaoMercadoTest {
+    @Test
+    public void rn04_deveDesqualificarMercadoComFreteNuloNegativoOuComFalha() {
+        List<String> eventos = new ArrayList<>();
+        MercadoFalso freteNegativo = new MercadoFalso("FreteNegativo", eventos)
+                .comPreco("ARR-0001", "1.00")
+                .comFrete("-0.01")
+                .comProtocolo("PROT-001");
+        MercadoFalso falhaNoFrete = new MercadoFalso("FalhaNoFrete", eventos)
+                .comPreco("ARR-0001", "1.00")
+                .falhandoNoFrete(new MercadoIndisponivelException("frete indisponivel"))
+                .comProtocolo("PROT-002");
+        Mercado freteNulo = new Mercado() {
+            @Override public String nome() { return "FreteNulo"; }
+            @Override public Map<String, BigDecimal> cotarPrecosUnitarios(Map<String, Integer> itens) {
+                return Map.of("ARR-0001", new BigDecimal("1.00"));
+            }
+            @Override public BigDecimal frete(Map<String, Integer> itens) { return null; }
+            @Override public String comprar(Map<String, Integer> itens, Map<String, BigDecimal> precos) {
+                return "PROT-003";
+            }
+        };
+        MercadoFalso freteZeroValido = new MercadoFalso("FreteZeroValido", eventos)
+                .comPreco("ARR-0001", "10.00")
+                .comFrete("0.00")
+                .comProtocolo("PROT-004");
 
+        SistemaCompras sistema = new SistemaCompras(
+                List.of(freteNegativo, falhaNoFrete, freteNulo, freteZeroValido),
+                new RepositorioEmMemoria());
+        sistema.receberLista("ana", Map.of("ARR-0001", 1));
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertEquals("FreteZeroValido", resultado.getMercadoVencedor());
+    }
+
+    @Test(expected = AssertionError.class)
+    public void rn04_devePropagarErrorLancadoNoCalculoDeFrete() {
+        List<String> eventos = new ArrayList<>();
+        MercadoFalso erroJvmNoFrete = new MercadoFalso("ErroJvmFrete", eventos)
+                .comPreco("ARR-0001", "1.00")
+                .falhandoNoFrete(new AssertionError("falha de JVM no frete"));
+        MercadoFalso mercadoValido = new MercadoFalso("MercadoValido", eventos)
+                .comPreco("ARR-0001", "10.00")
+                .comFrete("0.00")
+                .comProtocolo("PROT-002");
+
+        SistemaCompras sistema = new SistemaCompras(
+                List.of(erroJvmNoFrete, mercadoValido),
+                new RepositorioEmMemoria());
+        sistema.receberLista("ana", Map.of("ARR-0001", 1));
+
+        sistema.fecharRodada();
+    }
     @Test
     public void rn04_deveDesqualificarMercadoQuandoFaltarSkuDoLote() {
         List<String> eventos = new ArrayList<>();
