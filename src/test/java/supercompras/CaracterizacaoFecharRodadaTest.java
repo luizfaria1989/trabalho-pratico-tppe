@@ -118,24 +118,6 @@ public class CaracterizacaoFecharRodadaTest {
                 "comprar:Ok", "nome:Ok", "nome:Ok", "salvar:ana"), eventos);
     }
 
-    @Test
-    public void legadoSalvaCadaPedidoAntesDeMontarOProximo() {
-        repo.falhandoNoSalvar(1, new PersistenciaException("banco caiu", null));
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 1));
-        s.receberLista("bia", lista("LEI-0001", 1));
-
-        try {
-            s.fecharRodada();
-            fail("a falha do repositório deveria propagar");
-        } catch (PersistenciaException esperado) {
-            // o pedido de bia nem chegou a ser montado
-        }
-        assertEquals(List.of("nome:M", "cotar:M", "frete:M", "comprar:M",
-                "nome:M", "nome:M", "salvar:ana"), eventos);
-    }
-
     // ---------------------------------------------------------------- divisão e valores
 
     @Test

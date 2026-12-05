@@ -1,0 +1,65 @@
+package supercompras;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.fail;
+import static supercompras.CaracterizacaoReceberListaTest.lista;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.Test;
+
+/**
+ * RN-10: encerramento da rodada e falhas de persistência.
+ */
+public class EncerramentoRodadaTest {
+
+    private final List<String> eventos = new ArrayList<>();
+    private final RepositorioEmMemoria repo = new RepositorioEmMemoria(eventos);
+
+    private MercadoFalso mercado(String nome) {
+        return new MercadoFalso(nome, eventos);
+    }
+
+    private SistemaCompras sistema(MercadoFalso... mercados) {
+        return new SistemaCompras(List.of(mercados), repo);
+    }
+
+    /** Sistema com um único mercado e três compradores: ana, bia e caio. */
+    private SistemaCompras sistemaComTresCompradores(MercadoFalso m) {
+        SistemaCompras s = sistema(m);
+        s.receberLista("ana", lista("LEI-0001", 1));
+        s.receberLista("bia", lista("LEI-0001", 1));
+        s.receberLista("caio", lista("LEI-0001", 1));
+        return s;
+    }
+
+    /** Só as chamadas ao repositório, na ordem, sem os eventos do mercado. */
+    private List<String> eventosDeSalvar() {
+        List<String> salvamentos = new ArrayList<>();
+        for (String e : eventos) {
+            if (e.startsWith("salvar:")) {
+                salvamentos.add(e);
+            }
+        }
+        return salvamentos;
+    }
+
+    @Test
+    public void falhaAoSalvarUmPedidoNaoImpedeOsDemais() {
+        repo.falhandoNoSalvar(2, new PersistenciaException("banco caiu", null));
+        SistemaCompras s = sistemaComTresCompradores(mercado("M").comPreco("LEI-0001", "1.00"));
+
+        try {
+            s.fecharRodada();
+            fail("a falha ao salvar o pedido de bia deveria ser informada");
+        } catch (PersistenciaException esperado) {
+            // a falha é informada apenas depois de tentar salvar todos os pedidos
+        }
+
+        assertEquals(List.of("salvar:ana", "salvar:bia", "salvar:caio"), eventosDeSalvar());
+        assertEquals(2, repo.salvos.size());
+        assertEquals("ana", repo.salvos.get(0).getCompradorId());
+        assertEquals("caio", repo.salvos.get(1).getCompradorId());
+    }
+}
