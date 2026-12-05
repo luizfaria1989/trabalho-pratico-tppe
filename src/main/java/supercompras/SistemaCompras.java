@@ -10,9 +10,9 @@ import java.util.logging.Logger;
  * (código legado: funciona "na maioria dos casos")
  */
 public class SistemaCompras {
-    public List<Mercado> mercados;
-    public PedidoRepositorio repo;
-    public Map<String, Map<String, Integer>> listas = new LinkedHashMap<>();
+    private final List<Mercado> mercados;
+    private final PedidoRepositorio repo;
+    private final Map<String, Map<String, Integer>> listas = new LinkedHashMap<>();
     static int contador = 0;
 
     /** RN-05: todo valor monetário vale com 2 casas decimais. */
@@ -32,7 +32,14 @@ public class SistemaCompras {
     }
 
     public SistemaCompras(List<Mercado> mercados, PedidoRepositorio repo) {
-        this.mercados = mercados;
+        if (mercados == null || mercados.isEmpty()) {
+            throw new IllegalArgumentException("SistemaCompras exige ao menos um mercado; recebido: "
+                    + (mercados == null ? "null" : "lista vazia"));
+        }
+        if (repo == null) {
+            throw new IllegalArgumentException("SistemaCompras exige um repositório de pedidos nao nulo");
+        }
+        this.mercados = List.copyOf(mercados);
         this.repo = repo;
     }
 
@@ -47,6 +54,10 @@ public class SistemaCompras {
 
     // fecha a rodada: cota, compra e divide
     public ResultadoRodada fecharRodada() {
+        if (listas.isEmpty()) {
+            throw new IllegalStateException(
+                    "fecharRodada exige ao menos uma lista recebida; nenhuma lista pendente nesta rodada");
+        }
         contador++;
         // junta todas as listas
         Map<String, Integer> lote = agruparLote();
@@ -163,7 +174,19 @@ public class SistemaCompras {
     private record Compra(Cotacao cotacao, String protocolo) {
     }
 
+    /** Invariante da RN-08: a fila de cotações está ordenada da mais barata para a mais cara. */
+    static boolean emOrdemCrescenteDeTotal(List<BigDecimal> totais) {
+        for (int i = 1; i < totais.size(); i++) {
+            if (totais.get(i - 1).compareTo(totais.get(i)) > 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private Compra comprarComFailOver(List<Cotacao> cotacoes, Map<String, Integer> lote) {
+        assert emOrdemCrescenteDeTotal(cotacoes.stream().map(Cotacao::total).toList())
+                : "RN-08 exige as cotações ordenadas da mais barata para a mais cara";
         for (Cotacao c : cotacoes) {
             try {
                 String protocolo = c.mercado().comprar(lote, c.precos());

@@ -2,6 +2,11 @@ package supercompras;
 
 import static supercompras.CaracterizacaoReceberListaTest.lista;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.fail;
+
+import java.math.BigDecimal;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -100,5 +105,44 @@ public class CotacaoECompraTest {
         s.receberLista("ana", lista("LEI-0001", 1));
 
         assertEquals("Alfa", s.fecharRodada().getMercadoVencedor());
+    }
+    @Test
+    public void fecharRodadaSemListaRecebidaFalhaRapido() {
+        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
+        SistemaCompras s = sistema(m);
+
+        try {
+            s.fecharRodada();
+            fail("fechar rodada sem lista deveria falhar antes de comprar");
+        } catch (IllegalStateException esperado) {
+            assertTrue(esperado.getMessage().contains("lista"));
+        }
+        assertEquals(0, m.chamadasComprar);
+    }
+    @Test
+    public void construtorRejeitaListaDeMercadosVazia() {
+        try {
+            new SistemaCompras(List.of(), repo);
+            fail("sem mercado nenhum não existe cotação possível");
+        } catch (IllegalArgumentException esperado) {
+            assertTrue(esperado.getMessage().contains("mercado"));
+        }
+    }
+
+    @Test
+    public void construtorRejeitaRepositorioNulo() {
+        try {
+            new SistemaCompras(List.of(mercado("M")), null);
+            fail("sem repositório os pedidos não têm onde ser salvos");
+        } catch (IllegalArgumentException esperado) {
+            assertTrue(esperado.getMessage().contains("repositório"));
+        }
+    }
+    @Test
+    public void invarianteDaFilaDeCotacoesExigeOrdemCrescente() {
+        assertTrue(SistemaCompras.emOrdemCrescenteDeTotal(
+                List.of(new BigDecimal("1.00"), new BigDecimal("1.00"), new BigDecimal("2.00"))));
+        assertFalse(SistemaCompras.emOrdemCrescenteDeTotal(
+                List.of(new BigDecimal("2.00"), new BigDecimal("1.00"))));
     }
 }

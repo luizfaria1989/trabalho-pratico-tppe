@@ -2,6 +2,7 @@ package supercompras;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -42,9 +43,12 @@ public class CaracterizacaoReceberListaTest {
     public void legadoIgnoraListaNulaSemErro() {
         sistema.receberLista("ana", null);
 
-        ResultadoRodada r = sistema.fecharRodada();
-
-        assertEquals(0, r.getPedidos().size());
+        try {
+            sistema.fecharRodada();
+            fail("a lista nula foi ignorada, logo nao ha nada pendente");
+        } catch (IllegalStateException esperado) {
+            // a lista nula não foi registrada: a rodada não tem o que fechar
+        }
     }
 
     @Test

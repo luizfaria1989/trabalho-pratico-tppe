@@ -136,8 +136,6 @@ public class CaracterizacaoFecharRodadaTest {
                 "nome:M", "nome:M", "salvar:ana"), eventos);
     }
 
-    // ---------------------------------------------------------------- frete
-
     // ---------------------------------------------------------------- divisão e valores
 
     @Test
@@ -250,29 +248,19 @@ public class CaracterizacaoFecharRodadaTest {
     }
 
     @Test
-    public void legadoFecharSemListasCompraUmLoteVazio() {
-        MercadoFalso m = mercado("M");
-        SistemaCompras s = sistema(m);
-
-        ResultadoRodada r = s.fecharRodada();
-
-        assertEquals(1, m.chamadasComprar);
-        assertEquals(0, m.loteComprado.size());
-        assertEquals(0, r.getPedidos().size());
-        assertEquals(new BigDecimal("0.00"), r.getTotalLote());
-    }
-
-    @Test
-    public void legadoConsomeAsListasDepoisDeUmaRodadaBemSucedida() {
+    public void consomeAsListasDepoisDeUmaRodadaBemSucedida() {
         MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
         SistemaCompras s = sistema(m);
         s.receberLista("ana", lista("LEI-0001", 1));
         s.fecharRodada();
 
-        ResultadoRodada segunda = s.fecharRodada();
-
-        assertEquals(0, segunda.getPedidos().size());
-        assertEquals(2, m.chamadasComprar);
+        try {
+            s.fecharRodada();
+            fail("a segunda rodada não tem listas pendentes");
+        } catch (IllegalStateException esperado) {
+            // as listas foram consumidas pela rodada anterior
+        }
+        assertEquals(1, m.chamadasComprar);
     }
 
     @Test
