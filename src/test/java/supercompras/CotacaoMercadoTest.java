@@ -9,6 +9,67 @@ import java.util.Map;
 import org.junit.Test;
 
 public class CotacaoMercadoTest {
+
+    @Test
+    public void rn03_deveEntregarLoteAgregadoComoMapaImutavelAoMercado() {
+        java.util.concurrent.atomic.AtomicBoolean lancouUnsupportedNaCotacao =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        java.util.concurrent.atomic.AtomicBoolean lancouUnsupportedNoFrete =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        java.util.concurrent.atomic.AtomicBoolean lancouUnsupportedNaCompra =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        java.util.concurrent.atomic.AtomicReference> loteRecebido =
+                new java.util.concurrent.atomic.AtomicReference<>();
+
+        Mercado mercadoQueTentaAlterarLote = new Mercado() {
+            @Override public String nome() { return "MercadoInvasivo"; }
+            @Override public Map<String, BigDecimal> cotarPrecosUnitarios(Map<String, Integer> itens) {
+                loteRecebido.set(Map.copyOf(itens));
+                try {
+                    itens.put("ARR-0001", 999);
+                } catch (UnsupportedOperationException e) {
+                    lancouUnsupportedNaCotacao.set(true);
+                }
+                return Map.of(
+                        "ARR-0001", new BigDecimal("5.00"),
+                        "FEI-0002", new BigDecimal("10.00"));
+            }
+            @Override public BigDecimal frete(Map<String, Integer> itens) {
+                try {
+                    itens.remove("ARR-0001");
+                } catch (UnsupportedOperationException e) {
+                    lancouUnsupportedNoFrete.set(true);
+                }
+                return BigDecimal.ZERO;
+            }
+            @Override public String comprar(Map<String, Integer> itens, Map<String, BigDecimal> precos) {
+                try {
+                    itens.clear();
+                } catch (UnsupportedOperationException e) {
+                    lancouUnsupportedNaCompra.set(true);
+                }
+                return "PROT-RN03";
+            }
+        };
+
+        SistemaCompras sistema = new SistemaCompras(
+                List.of(mercadoQueTentaAlterarLote),
+                new RepositorioEmMemoria());
+        sistema.receberLista("ana", Map.of("ARR-0001", 2, "FEI-0002", 1));
+        sistema.receberLista("bia", Map.of("ARR-0001", 3));
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertEquals(Map.of("ARR-0001", 5, "FEI-0002", 1), loteRecebido.get());
+        org.junit.Assert.assertTrue("Lote deve ser imutavel em cotarPrecosUnitarios",
+                lancouUnsupportedNaCotacao.get());
+        org.junit.Assert.assertTrue("Lote deve ser imutavel em frete",
+                lancouUnsupportedNoFrete.get());
+        org.junit.Assert.assertTrue("Lote deve ser imutavel em comprar",
+                lancouUnsupportedNaCompra.get());
+        assertEquals(0, new BigDecimal("35.00").compareTo(resultado.totalLote));
+    }
+    
     @Test
     public void rn04_deveRegistrarDesqualificacaoEmLogDeUmaUnicaLinhaViaJavaUtilLogging() {
         List<String> mensagensLog = new ArrayList<>();
