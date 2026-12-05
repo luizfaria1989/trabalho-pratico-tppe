@@ -83,7 +83,7 @@ public class SistemaCompras {
                 }
             }
         }
-        return lote;
+        return Collections.unmodifiableMap(lote);
     }
 
     /** Uma cotação de um mercado. A RN-08 percorre todas, da menor para a maior. */
