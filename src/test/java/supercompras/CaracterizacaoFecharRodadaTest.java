@@ -137,14 +137,6 @@ public class CaracterizacaoFecharRodadaTest {
         assertEquals("Ok", s.fecharRodada().getMercadoVencedor());
     }
 
-    @Test(expected = NullPointerException.class)
-    public void legadoSemNenhumaCotacaoValidaLancaNullPointerException() {
-        SistemaCompras s = sistema(mercado("Fora").falhandoAoCotar(new MercadoIndisponivelException("x")));
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        s.fecharRodada();
-    }
-
     @Test
     public void legadoCotaCadaMercadoUmaUnicaVez() {
         MercadoFalso a = mercado("A").comPreco("LEI-0001", "1.00");
@@ -182,35 +174,6 @@ public class CaracterizacaoFecharRodadaTest {
 
         // RN-04 diz que os preços valem no instante da cotação; o legado usa o mapa alterado
         assertEquals(new BigDecimal("9.99"), r.getPedidos().get(0).getValoresPorSku().get("LEI-0001"));
-    }
-
-    @Test
-    public void legadoNaoFazFailOverEAceitaCompraQueFalhouComProtocoloNulo() {
-        MercadoFalso falha = mercado("Falha").comPreco("LEI-0001", "1.00")
-                .falhandoAoComprar(new MercadoIndisponivelException("caiu"));
-        MercadoFalso reserva = mercado("Reserva").comPreco("LEI-0001", "2.00");
-        SistemaCompras s = sistema(falha, reserva);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        ResultadoRodada r = s.fecharRodada();
-
-        assertEquals("Falha", r.getMercadoVencedor());
-        assertNull(r.getProtocolo());
-        assertEquals("null-ana", r.getPedidos().get(0).getId());
-        assertEquals(0, reserva.chamadasComprar);
-        assertEquals(1, repo.salvos.size());
-    }
-
-    @Test
-    public void legadoAceitaProtocoloEmBranco() {
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00").comProtocolo("  ");
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        ResultadoRodada r = s.fecharRodada();
-
-        assertEquals("  ", r.getProtocolo());
-        assertEquals("  -ana", r.getPedidos().get(0).getId());
     }
 
     // ---------------------------------------------------------------- ordem das chamadas

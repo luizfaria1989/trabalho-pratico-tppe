@@ -1,0 +1,68 @@
+package supercompras;
+
+import static supercompras.CaracterizacaoReceberListaTest.lista;
+import static org.junit.Assert.assertEquals;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.Test;
+
+/** RN-05, RN-06 e RN-08: escolha do mercado e compra com fail-over. */
+public class CotacaoECompraTest {
+
+    private final List<String> eventos = new ArrayList<>();
+    private final RepositorioEmMemoria repo = new RepositorioEmMemoria(eventos);
+
+    private MercadoFalso mercado(String nome) {
+        return new MercadoFalso(nome, eventos);
+    }
+
+    private SistemaCompras sistema(MercadoFalso... mercados) {
+        return new SistemaCompras(List.of(mercados), repo);
+    }
+
+    @Test(expected = SemCotacaoValidaException.class)
+    public void semNenhumaCotacaoValidaLancaSemCotacaoValida() {
+        SistemaCompras s = sistema(mercado("Fora")
+                .falhandoAoCotar(new MercadoIndisponivelException("caiu")));
+        s.receberLista("ana", lista("LEI-0001", 1));
+
+        s.fecharRodada();
+    }
+    @Test(expected = CompraNaoRealizadaException.class)
+    public void quandoOMercadoRecusaACompraLancaCompraNaoRealizada() {
+        SistemaCompras s = sistema(mercado("Falha").comPreco("LEI-0001", "1.00")
+                .falhandoAoComprar(new MercadoIndisponivelException("caiu")));
+        s.receberLista("ana", lista("LEI-0001", 1));
+
+        s.fecharRodada();
+    }
+    @Test
+    public void quandoACompraFalhaTentaOProximoMercado() {
+        MercadoFalso falha = mercado("Falha").comPreco("LEI-0001", "1.00")
+                .falhandoAoComprar(new MercadoIndisponivelException("caiu"));
+        MercadoFalso reserva = mercado("Reserva").comPreco("LEI-0001", "2.00").comProtocolo("P-9");
+        SistemaCompras s = sistema(falha, reserva);
+        s.receberLista("ana", lista("LEI-0001", 1));
+
+        ResultadoRodada r = s.fecharRodada();
+
+        assertEquals("Reserva", r.getMercadoVencedor());
+        assertEquals("P-9", r.getProtocolo());
+        assertEquals(1, falha.chamadasComprar);
+        assertEquals(1, reserva.chamadasComprar);
+    }
+    @Test
+    public void protocoloEmBrancoContaComoCompraRecusada() {
+        MercadoFalso branco = mercado("Branco").comPreco("LEI-0001", "1.00").comProtocolo("  ");
+        MercadoFalso reserva = mercado("Reserva").comPreco("LEI-0001", "2.00").comProtocolo("P-9");
+        SistemaCompras s = sistema(branco, reserva);
+        s.receberLista("ana", lista("LEI-0001", 1));
+
+        ResultadoRodada r = s.fecharRodada();
+
+        assertEquals("Reserva", r.getMercadoVencedor());
+        assertEquals("P-9", r.getProtocolo());
+    }
+}
