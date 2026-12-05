@@ -49,4 +49,25 @@ public class CotacaoMercadoTest {
 
         sistema.fecharRodada();
     }
+    @Test
+    public void rn04_deveDesqualificarMercadoComPrecoMenorQueUmCentavo() {
+        List<String> eventos = new ArrayList<>();
+        MercadoFalso mercadoAbaixoMinimo = new MercadoFalso("MercadoAbaixoMinimo", eventos)
+                .comPreco("ARR-0001", "0.009")
+                .comFrete("0.00")
+                .comProtocolo("PROT-001");
+        MercadoFalso mercadoLimiteMinimo = new MercadoFalso("MercadoLimiteMinimo", eventos)
+                .comPreco("ARR-0001", "0.01")
+                .comFrete("0.00")
+                .comProtocolo("PROT-002");
+
+        SistemaCompras sistema = new SistemaCompras(
+                List.of(mercadoAbaixoMinimo, mercadoLimiteMinimo),
+                new RepositorioEmMemoria());
+        sistema.receberLista("ana", Map.of("ARR-0001", 1));
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertEquals("MercadoLimiteMinimo", resultado.getMercadoVencedor());
+    }
 }
