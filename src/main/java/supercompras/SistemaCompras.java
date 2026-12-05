@@ -174,7 +174,19 @@ public class SistemaCompras {
     private record Compra(Cotacao cotacao, String protocolo) {
     }
 
+    /** Invariante da RN-08: a fila de cotações está ordenada da mais barata para a mais cara. */
+    static boolean emOrdemCrescenteDeTotal(List<BigDecimal> totais) {
+        for (int i = 1; i < totais.size(); i++) {
+            if (totais.get(i - 1).compareTo(totais.get(i)) > 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private Compra comprarComFailOver(List<Cotacao> cotacoes, Map<String, Integer> lote) {
+        assert emOrdemCrescenteDeTotal(cotacoes.stream().map(Cotacao::total).toList())
+                : "RN-08 exige as cotações ordenadas da mais barata para a mais cara";
         for (Cotacao c : cotacoes) {
             try {
                 String protocolo = c.mercado().comprar(lote, c.precos());
