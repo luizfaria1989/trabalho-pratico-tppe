@@ -9,7 +9,46 @@ import java.util.Map;
 import org.junit.Test;
 
 public class CotacaoMercadoTest {
-    
+    @Test
+    public void rn04_deveRegistrarDesqualificacaoEmLogDeUmaUnicaLinhaViaJavaUtilLogging() {
+        List<String> mensagensLog = new ArrayList<>();
+        java.util.logging.Logger logger = java.util.logging.Logger.getLogger(SistemaCompras.class.getName());
+        java.util.logging.Handler handler = new java.util.logging.Handler() {
+            @Override public void publish(java.util.logging.LogRecord record) {
+                mensagensLog.add(record.getMessage());
+            }
+            @Override public void flush() {}
+            @Override public void close() {}
+        };
+        logger.addHandler(handler);
+        try {
+            List<String> eventos = new ArrayList<>();
+            MercadoFalso mercadoComQuebraDeLinha = new MercadoFalso("Mercado\nInjetado\r\nMalicioso", eventos)
+                    .falhandoAoCotar(new MercadoIndisponivelException("fora do ar"));
+            MercadoFalso mercadoPrecoInvalido = new MercadoFalso("MercadoPrecoZero", eventos)
+                    .comPreco("ARR-0001", "0.00")
+                    .comFrete("0.00");
+            MercadoFalso mercadoValido = new MercadoFalso("MercadoValido", eventos)
+                    .comPreco("ARR-0001", "10.00")
+                    .comFrete("0.00")
+                    .comProtocolo("PROT-OK");
+
+            SistemaCompras sistema = new SistemaCompras(
+                    List.of(mercadoComQuebraDeLinha, mercadoPrecoInvalido, mercadoValido),
+                    new RepositorioEmMemoria());
+            sistema.receberLista("ana", Map.of("ARR-0001", 1));
+
+            sistema.fecharRodada();
+
+            assertEquals(2, mensagensLog.size());
+            for (String msg : mensagensLog) {
+                org.junit.Assert.assertFalse("Log deve ter uma unica linha: " + msg,
+                        msg.contains("\n") || msg.contains("\r"));
+            }
+        } finally {
+            logger.removeHandler(handler);
+        }
+    }
     @Test
     public void rn04_deveFazerCopiaDefensivaDoMapaDePrecosCotados() {
         List<String> eventos = new ArrayList<>();
