@@ -228,7 +228,6 @@ public class SistemaCompras {
             Map<String, Integer> lote, Map<String, Map<String, Integer>> listasDaRodada, String protocolo,
             Map<String, BigDecimal> precosDoVencedor, BigDecimal freteLote) {
         Fracionador.Fracionamento f = Fracionador.calcular(lote, precosDoVencedor, listasDaRodada, freteLote);
-        List<RuntimeException> falhas = new ArrayList<>();
         for (String c : new TreeMap<>(listasDaRodada).keySet()) {
             Pedido p = new Pedido();
             p.setId(protocolo + "-" + c);
@@ -241,27 +240,38 @@ public class SistemaCompras {
             p.setFrete(f.fretes().get(c));
             p.setTotal(f.subtotais().get(c).add(f.fretes().get(c)));
             r.pedidos.add(p);
+        }
+        salvarTodos(r.pedidos, protocolo, r.mercadoVencedor);
+        return f.totalLote();
+    }
+
+    /**
+     * RN-10: entrega os pedidos ao repositório um a um, na ordem recebida. A falha de um
+     * pedido não impede o salvamento dos demais; ao final, se algum falhou, lança
+     * {@link PersistenciaException} com protocolo e mercado da compra já confirmada, a
+     * primeira falha como causa e as demais como suprimidas. {@link Error} propaga.
+     */
+    private void salvarTodos(List<Pedido> pedidos, String protocolo, String mercado) {
+        List<RuntimeException> falhas = new ArrayList<>();
+        for (Pedido p : pedidos) {
             try {
                 repo.salvar(p);
             } catch (RuntimeException e) {
-                // RN-10: a falha de um pedido não impede o salvamento dos demais
                 falhas.add(e);
             }
         }
-        if (!falhas.isEmpty()) {
-            // RN-10: a compra já foi confirmada; protocolo e mercado permitem reconciliar
-            PersistenciaException erro = new PersistenciaException(
-                    "compra confirmada, mas houve falha ao salvar pedidos; protocolo "
-                    + protocolo + ", mercado " + r.mercadoVencedor, falhas.get(0));
-            // a primeira falha é a causa; as demais ficam suprimidas
-            for (RuntimeException outra : falhas.subList(1, falhas.size())) {
-                erro.addSuppressed(outra);
-            }
-            // RN-11: protocolo e nome vêm do mercado; no log, nunca permitir quebra de linha
-            LOGGER.warning("Falha ao salvar " + falhas.size() + " pedido(s) de compra confirmada; protocolo "
-                    + sanitizarLog(protocolo) + ", mercado " + sanitizarLog(r.mercadoVencedor));
-            throw erro;
+        if (falhas.isEmpty()) {
+            return;
         }
-        return f.totalLote();
+        PersistenciaException erro = new PersistenciaException(
+                "compra confirmada, mas houve falha ao salvar pedidos; protocolo "
+                + protocolo + ", mercado " + mercado, falhas.get(0));
+        for (RuntimeException outra : falhas.subList(1, falhas.size())) {
+            erro.addSuppressed(outra);
+        }
+        // RN-11: protocolo e nome vêm do mercado; no log, nunca permitir quebra de linha
+        LOGGER.warning("Falha ao salvar " + falhas.size() + " pedido(s) de compra confirmada; protocolo "
+                + sanitizarLog(protocolo) + ", mercado " + sanitizarLog(mercado));
+        throw erro;
     }
 }
