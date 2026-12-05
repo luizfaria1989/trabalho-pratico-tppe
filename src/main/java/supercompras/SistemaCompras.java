@@ -65,7 +65,7 @@ public class SistemaCompras {
         return lote;
     }
 
-        /** Uma cotação de um mercado. A RN-08 percorre todas, da menor para a maior. */
+    /** Uma cotação de um mercado. A RN-08 percorre todas, da menor para a maior. */
     private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, double total) {
     }
 
