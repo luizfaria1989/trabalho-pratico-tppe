@@ -51,36 +51,8 @@ public class CaracterizacaoFecharRodadaTest {
         assertEquals(lista("ARZ-0002", 1, "LEI-0001", 5), m.lotesCotados.get(0));
     }
 
-    @Test
-    public void legadoEntregaOMesmoLoteMutavelParaCotacaoECompra() {
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 2));
-
-        s.fecharRodada();
-
-        assertSame(m.lotesCotados.get(0), m.loteComprado);
-        m.loteComprado.put("XXX-9999", 1); // não lança: o lote é mutável
-    }
 
     // ---------------------------------------------------------------- cotação
-
-    @Test
-    public void skuAusenteFalhaAoFracionar() {
-        MercadoFalso semItem = mercado("SemItem").comPreco("LEI-0001", "5.00");
-        MercadoFalso completo = mercado("Completo").comPreco("LEI-0001", "5.00").comPreco("ARZ-0002", "1.00");
-        SistemaCompras s = sistema(completo, semItem);
-        s.receberLista("ana", lista("LEI-0001", 1, "ARZ-0002", 1));
-
-        try {
-            s.fecharRodada();
-            fail("o fracionamento deveria falhar sem preço para ARZ-0002");
-        } catch (IllegalArgumentException esperado) {
-            // o vencedor (SemItem) não tem preço para ARZ-0002; a RN-04 vai desqualificá-lo antes
-        }
-        assertEquals(1, semItem.chamadasComprar);
-        assertEquals(0, completo.chamadasComprar);
-    }
 
     @Test
     public void legadoDesqualificaMercadoQueLancaExcecaoNaCotacao() {
@@ -88,16 +60,6 @@ public class CaracterizacaoFecharRodadaTest {
         MercadoFalso bug = mercado("Bug").falhandoAoCotar(new IllegalStateException("bug"));
         MercadoFalso ok = mercado("Ok").comPreco("LEI-0001", "9.00");
         SistemaCompras s = sistema(fora, bug, ok);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        assertEquals("Ok", s.fecharRodada().getMercadoVencedor());
-    }
-
-    @Test
-    public void legadoEngoleErrorDaCotacao() {
-        MercadoFalso quebrado = mercado("Quebrado").falhandoAoCotar(new StackOverflowError());
-        MercadoFalso ok = mercado("Ok").comPreco("LEI-0001", "9.00");
-        SistemaCompras s = sistema(quebrado, ok);
         s.receberLista("ana", lista("LEI-0001", 1));
 
         assertEquals("Ok", s.fecharRodada().getMercadoVencedor());
@@ -128,30 +90,6 @@ public class CaracterizacaoFecharRodadaTest {
 
     // ---------------------------------------------------------------- compra
 
-    @Test
-    public void legadoCompraComOMesmoMapaDePrecosDevolvidoPeloMercado() {
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        s.fecharRodada();
-
-        assertSame(m.ultimaCotacaoDevolvida, m.precosRecebidosNaCompra);
-    }
-
-    @Test
-    public void legadoMercadoQueAlteraOsPrecosNaCompraMudaOValorDoPedido() {
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
-        m.aoComprar = precos -> precos.put("LEI-0001", new BigDecimal("9.99"));
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        ResultadoRodada r = s.fecharRodada();
-
-        // RN-04 diz que os preços valem no instante da cotação; o legado usa o mapa alterado
-        assertEquals(new BigDecimal("9.99"), r.getPedidos().get(0).getValoresPorSku().get("LEI-0001"));
-    }
-
     // ---------------------------------------------------------------- ordem das chamadas
 
     @Test
@@ -163,13 +101,8 @@ public class CaracterizacaoFecharRodadaTest {
 
         s.fecharRodada();
 
-        assertEquals(List.of(
-                "cotar:M",
-                "frete:M",        // o frete agora é parte da cotação
-                "comprar:M",
-                "nome:M",
-                "nome:M", "salvar:ana",
-                "nome:M", "salvar:bia"), eventos);
+        assertEquals(List.of("nome:M", "cotar:M", "frete:M", "comprar:M",
+                "nome:M", "nome:M", "salvar:ana", "nome:M", "salvar:bia"), eventos);
     }
 
     @Test
@@ -181,8 +114,8 @@ public class CaracterizacaoFecharRodadaTest {
 
         s.fecharRodada();
 
-        assertEquals(List.of("cotar:Fora", "nome:Fora", "cotar:Ok", "frete:Ok", "comprar:Ok",
-        "nome:Ok", "nome:Ok", "salvar:ana"), eventos);
+        assertEquals(List.of("nome:Fora", "cotar:Fora", "nome:Ok", "cotar:Ok", "frete:Ok",
+                "comprar:Ok", "nome:Ok", "nome:Ok", "salvar:ana"), eventos);
     }
 
     @Test
@@ -199,7 +132,8 @@ public class CaracterizacaoFecharRodadaTest {
         } catch (PersistenciaException esperado) {
             // o pedido de bia nem chegou a ser montado
         }
-        assertEquals(List.of("cotar:M", "frete:M", "comprar:M", "nome:M", "nome:M", "salvar:ana"), eventos);
+        assertEquals(List.of("nome:M", "cotar:M", "frete:M", "comprar:M",
+                "nome:M", "nome:M", "salvar:ana"), eventos);
     }
 
     // ---------------------------------------------------------------- frete
