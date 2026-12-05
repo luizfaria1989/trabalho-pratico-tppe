@@ -2,6 +2,7 @@ package supercompras;
 
 import java.math.BigDecimal;
 import java.util.*;
+import java.math.RoundingMode;
 
 /**
  * Compras coletivas de supermercado.
@@ -12,6 +13,8 @@ public class SistemaCompras {
     public PedidoRepositorio repo;
     public Map<String, Map<String, Integer>> listas = new LinkedHashMap<>();
     static int contador = 0;
+    /** RN-05: todo valor monetário vale com 2 casas decimais. */
+    private static final int CASAS = 2;
 
     public SistemaCompras(List<Mercado> mercados, PedidoRepositorio repo) {
         this.mercados = mercados;
@@ -69,27 +72,30 @@ public class SistemaCompras {
     }
 
     /** Uma cotação de um mercado. A RN-08 percorre todas, da menor para a maior. */
-    private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, BigDecimal frete, double total) {
+    private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, BigDecimal frete, BigDecimal total) {
+    }
+
+    /** RN-05: arredonda para 2 casas com HALF_EVEN, linha a linha. */
+    private static BigDecimal arredondar(BigDecimal x) {
+        return x.setScale(CASAS, RoundingMode.HALF_EVEN);
     }
 
     private List<Cotacao> cotarMercados(Map<String, Integer> lote) {
         List<Cotacao> cotacoes = new ArrayList<>();
         for (Mercado m : mercados) {
-            double total = 0;
+            BigDecimal total = BigDecimal.ZERO.setScale(CASAS);
             Map<String, BigDecimal> precos = null;
             BigDecimal frete = null;
             try {
                 precos = m.cotarPrecosUnitarios(lote);
                 for (String sku : lote.keySet()) {
                     BigDecimal p = precos.get(sku);
-                    if (p == null) {
-                        total += 0;
-                    } else {
-                        total += p.doubleValue() * lote.get(sku);
+                    if (p != null) {
+                        total = total.add(arredondar(p.multiply(BigDecimal.valueOf(lote.get(sku)))));
                     }
                 }
                 frete = m.frete(lote);
-                total += frete.doubleValue();
+                total = total.add(arredondar(frete));
             } catch (Throwable t) {
                 System.out.println("erro no mercado " + m.nome());
                 continue;
@@ -97,7 +103,7 @@ public class SistemaCompras {
             cotacoes.add(new Cotacao(m, precos, frete, total));
         }
         // sort estável: em empate vence quem veio antes, como o legado
-        cotacoes.sort(Comparator.comparingDouble(Cotacao::total));
+        cotacoes.sort(Comparator.comparing(Cotacao::total));
         return cotacoes;
     }
 
