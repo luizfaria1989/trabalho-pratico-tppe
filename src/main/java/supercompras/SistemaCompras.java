@@ -1,6 +1,7 @@
 package supercompras;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 
 /**
@@ -12,6 +13,9 @@ public class SistemaCompras {
     public PedidoRepositorio repo;
     public Map<String, Map<String, Integer>> listas = new LinkedHashMap<>();
     static int contador = 0;
+
+    /** RN-05: todo valor monetário vale com 2 casas decimais. */
+    private static final int CASAS = 2;
 
     public SistemaCompras(List<Mercado> mercados, PedidoRepositorio repo) {
         this.mercados = mercados;
@@ -40,14 +44,14 @@ public class SistemaCompras {
         // compra, tentando da cotação mais barata para a mais cara
         Compra compra = comprarComFailOver(cotacoes, lote);
         Mercado vencedor = compra.cotacao().mercado();
-        Map<String, BigDecimal> melhorPrecos = compra.cotacao().precos();
+        Map<String, BigDecimal> precosDoVencedor = compra.cotacao().precos();
         String protocolo = compra.protocolo();
         ResultadoRodada r = new ResultadoRodada();
         r.mercadoVencedor = vencedor.nome();
         r.protocolo = protocolo;
-        BigDecimal freteLote = pedirFrete(vencedor, lote);
+        BigDecimal freteLote = compra.cotacao().frete();
         // divide entre os compradores
-        BigDecimal totalLote = fracionarESalvar(r, vencedor, lote, protocolo, melhorPrecos, freteLote);
+        BigDecimal totalLote = fracionarESalvar(r, vencedor, lote, protocolo, precosDoVencedor, freteLote);
         r.totalLote = totalLote;
         listas.clear();
         return r;
@@ -69,33 +73,45 @@ public class SistemaCompras {
     }
 
     /** Uma cotação de um mercado. A RN-08 percorre todas, da menor para a maior. */
-    private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, double total) {
+    private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, BigDecimal frete, BigDecimal total) {
+    }
+
+    /** RN-05: arredonda para 2 casas com HALF_EVEN, linha a linha. */
+    private static BigDecimal arredondar(BigDecimal x) {
+        return x.setScale(CASAS, RoundingMode.HALF_EVEN);
+    }
+
+    /** RN-05: soma dos itens do lote, arredondando linha a linha. */
+    private static BigDecimal totalDosItens(Map<String, BigDecimal> precos, Map<String, Integer> lote) {
+        BigDecimal total = BigDecimal.ZERO.setScale(CASAS);
+        for (String sku : lote.keySet()) {
+            BigDecimal preco = precos.get(sku);
+            if (preco != null) {
+                total = total.add(arredondar(preco.multiply(BigDecimal.valueOf(lote.get(sku)))));
+            }
+        }
+        return total;
     }
 
     private List<Cotacao> cotarMercados(Map<String, Integer> lote) {
         List<Cotacao> cotacoes = new ArrayList<>();
         for (Mercado m : mercados) {
-            double total = 0;
+            BigDecimal total = null;
             Map<String, BigDecimal> precos = null;
+            BigDecimal frete = null;
             try {
                 precos = m.cotarPrecosUnitarios(lote);
-                for (String sku : lote.keySet()) {
-                    BigDecimal p = precos.get(sku);
-                    if (p == null) {
-                        total += 0;
-                    } else {
-                        total += p.doubleValue() * lote.get(sku);
-                    }
-                }
-                // frete a gente soma depois
+                BigDecimal itens = totalDosItens(precos, lote);
+                frete = m.frete(lote);
+                total = itens.add(arredondar(frete));
             } catch (Throwable t) {
                 System.out.println("erro no mercado " + m.nome());
                 continue;
             }
-            cotacoes.add(new Cotacao(m, precos, total));
+            cotacoes.add(new Cotacao(m, precos, frete, total));
         }
-        // sort estável: em empate vence quem veio antes, como o legado
-        cotacoes.sort(Comparator.comparingDouble(Cotacao::total));
+        cotacoes.sort(Comparator.comparing(Cotacao::total)
+            .thenComparing(c -> c.mercado().nome()));
         return cotacoes;
     }
 
@@ -118,19 +134,10 @@ public class SistemaCompras {
         throw new CompraNaoRealizadaException("nenhum mercado aceitou a compra do lote");
     }
 
-    private BigDecimal pedirFrete(Mercado vencedor, Map<String, Integer> lote) {
-        BigDecimal freteLote = null;
-        try {
-            freteLote = vencedor.frete(lote);
-        } catch (Exception e) {
-        }
-        return freteLote;
-    }
-
     private BigDecimal fracionarESalvar(ResultadoRodada r, Mercado vencedor,
             Map<String, Integer> lote, String protocolo,
-            Map<String, BigDecimal> melhorPrecos, BigDecimal freteLote) {
-        Fracionador.Fracionamento f = Fracionador.calcular(lote, melhorPrecos, listas, freteLote);
+            Map<String, BigDecimal> precosDoVencedor, BigDecimal freteLote) {
+        Fracionador.Fracionamento f = Fracionador.calcular(lote, precosDoVencedor, listas, freteLote);
         for (String c : new TreeMap<>(listas).keySet()) {
             Pedido p = new Pedido();
             p.setId(protocolo + "-" + c);

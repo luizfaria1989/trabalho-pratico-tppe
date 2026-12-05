@@ -65,4 +65,40 @@ public class CotacaoECompraTest {
         assertEquals("Reserva", r.getMercadoVencedor());
         assertEquals("P-9", r.getProtocolo());
     }
+    @Test
+    public void oFreteEntraNaEscolhaDoMercado() {
+        MercadoFalso caro = mercado("Caro").comPreco("LEI-0001", "2.00").comFrete("100.00");
+        MercadoFalso barato = mercado("Barato").comPreco("LEI-0001", "2.10").comFrete("0.00");
+        SistemaCompras s = sistema(caro, barato);
+        s.receberLista("ana", lista("LEI-0001", 1));
+
+        assertEquals("Barato", s.fecharRodada().getMercadoVencedor());
+    }
+    @Test(expected = SemCotacaoValidaException.class)
+    public void mercadoQueFalhaNoFreteEDesqualificado() {
+        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00")
+                .falhandoNoFrete(new MercadoIndisponivelException("sem frete"));
+        SistemaCompras s = sistema(m);
+        s.receberLista("ana", lista("LEI-0001", 1));
+
+        s.fecharRodada();
+    }
+    @Test
+    public void totalArredondaCadaSkuAntesDeSomar() {
+        MercadoFalso soma = mercado("Zebra").comPreco("LEI-0001", "0.13").comPreco("ARZ-0002", "0.12");
+        MercadoFalso linha = mercado("Alfa").comPreco("LEI-0001", "0.125").comPreco("ARZ-0002", "0.125");
+        SistemaCompras s = sistema(soma, linha);
+        s.receberLista("ana", lista("LEI-0001", 1, "ARZ-0002", 1));
+
+        assertEquals("Alfa", s.fecharRodada().getMercadoVencedor());
+    }
+    @Test
+    public void emEmpateVenceOMercadoDeMenorNome() {
+        MercadoFalso zeta = mercado("Zeta").comPreco("LEI-0001", "2.00");
+        MercadoFalso alfa = mercado("Alfa").comPreco("LEI-0001", "2.00");
+        SistemaCompras s = sistema(zeta, alfa);
+        s.receberLista("ana", lista("LEI-0001", 1));
+
+        assertEquals("Alfa", s.fecharRodada().getMercadoVencedor());
+    }
 }
