@@ -44,14 +44,14 @@ public class SistemaCompras {
         // compra, tentando da cotação mais barata para a mais cara
         Compra compra = comprarComFailOver(cotacoes, lote);
         Mercado vencedor = compra.cotacao().mercado();
-        Map<String, BigDecimal> melhorPrecos = compra.cotacao().precos();
+        Map<String, BigDecimal> precosDoVencedor = compra.cotacao().precos();
         String protocolo = compra.protocolo();
         ResultadoRodada r = new ResultadoRodada();
         r.mercadoVencedor = vencedor.nome();
         r.protocolo = protocolo;
         BigDecimal freteLote = compra.cotacao().frete();
         // divide entre os compradores
-        BigDecimal totalLote = fracionarESalvar(r, vencedor, lote, protocolo, melhorPrecos, freteLote);
+        BigDecimal totalLote = fracionarESalvar(r, vencedor, lote, protocolo, precosDoVencedor, freteLote);
         r.totalLote = totalLote;
         listas.clear();
         return r;
@@ -80,7 +80,7 @@ public class SistemaCompras {
     private static BigDecimal arredondar(BigDecimal x) {
         return x.setScale(CASAS, RoundingMode.HALF_EVEN);
     }
-    
+
     /** RN-05: soma dos itens do lote, arredondando linha a linha. */
     private static BigDecimal totalDosItens(Map<String, BigDecimal> precos, Map<String, Integer> lote) {
         BigDecimal total = BigDecimal.ZERO.setScale(CASAS);
@@ -136,8 +136,8 @@ public class SistemaCompras {
 
     private BigDecimal fracionarESalvar(ResultadoRodada r, Mercado vencedor,
             Map<String, Integer> lote, String protocolo,
-            Map<String, BigDecimal> melhorPrecos, BigDecimal freteLote) {
-        Fracionador.Fracionamento f = Fracionador.calcular(lote, melhorPrecos, listas, freteLote);
+            Map<String, BigDecimal> precosDoVencedor, BigDecimal freteLote) {
+        Fracionador.Fracionamento f = Fracionador.calcular(lote, precosDoVencedor, listas, freteLote);
         for (String c : new TreeMap<>(listas).keySet()) {
             Pedido p = new Pedido();
             p.setId(protocolo + "-" + c);
