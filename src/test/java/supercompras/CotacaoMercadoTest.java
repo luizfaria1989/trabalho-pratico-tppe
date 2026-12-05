@@ -11,6 +11,37 @@ import org.junit.Test;
 public class CotacaoMercadoTest {
     
     @Test
+    public void rn04_deveFazerCopiaDefensivaDoMapaDePrecosCotados() {
+        List<String> eventos = new ArrayList<>();
+        Map<String, BigDecimal> mapaMutavel = new java.util.HashMap<>();
+        mapaMutavel.put("ARR-0001", new BigDecimal("5.00"));
+
+        Mercado mercadoMutavel = new Mercado() {
+            @Override public String nome() { return "MercadoMutavel"; }
+            @Override public Map<String, BigDecimal> cotarPrecosUnitarios(Map<String, Integer> itens) {
+                return mapaMutavel;
+            }
+            @Override public BigDecimal frete(Map<String, Integer> itens) {
+                mapaMutavel.put("ARR-0001", new BigDecimal("99.00"));
+                return BigDecimal.ZERO;
+            }
+            @Override public String comprar(Map<String, Integer> itens, Map<String, BigDecimal> precos) {
+                eventos.add("precoCompra:" + precos.get("ARR-0001"));
+                return "PROT-MUT";
+            }
+        };
+
+        SistemaCompras sistema = new SistemaCompras(
+                List.of(mercadoMutavel),
+                new RepositorioEmMemoria());
+        sistema.receberLista("ana", Map.of("ARR-0001", 1));
+
+        ResultadoRodada resultado = sistema.fecharRodada();
+
+        assertEquals(List.of("precoCompra:5.00"), eventos);
+        assertEquals(0, new BigDecimal("5.00").compareTo(resultado.totalLote));
+    }
+    @Test
     public void rn04_deveDesqualificarMercadoComNomeNuloOuEmBranco() {
         List<String> eventos = new ArrayList<>();
         MercadoFalso nomeEmBranco = new MercadoFalso("   ", eventos)
