@@ -101,8 +101,9 @@ public class CaracterizacaoFecharRodadaTest {
 
         s.fecharRodada();
 
+        // o nome do mercado é lido uma única vez, na cotação
         assertEquals(List.of("nome:M", "cotar:M", "frete:M", "comprar:M",
-                "nome:M", "nome:M", "salvar:ana", "nome:M", "salvar:bia"), eventos);
+                "salvar:ana", "salvar:bia"), eventos);
     }
 
     @Test
@@ -115,7 +116,7 @@ public class CaracterizacaoFecharRodadaTest {
         s.fecharRodada();
 
         assertEquals(List.of("nome:Fora", "cotar:Fora", "nome:Ok", "cotar:Ok", "frete:Ok",
-                "comprar:Ok", "nome:Ok", "nome:Ok", "salvar:ana"), eventos);
+                "comprar:Ok", "salvar:ana"), eventos);
     }
 
     // ---------------------------------------------------------------- divisão e valores

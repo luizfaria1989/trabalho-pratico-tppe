@@ -182,6 +182,30 @@ public class EncerramentoRodadaTest {
         assertTrue("a falha de persistencia deveria ser registrada em WARNING com o protocolo", registrouAFalha);
     }
 
+    // ---------------------------------------------------------------- blindagem: mercado hostil
+
+    @Test
+    public void mercadoQueMudaDeNomeNaoGeraPedidosInconsistentes() {
+        // mercado hostil: responde "Volatil" na cotação e outro nome em qualquer chamada seguinte
+        MercadoFalso volatil = new MercadoFalso("Volatil", eventos) {
+            private int chamadasNome;
+
+            @Override
+            public String nome() {
+                chamadasNome++;
+                return chamadasNome == 1 ? super.nome() : "Impostor";
+            }
+        }.comPreco("LEI-0001", "1.00");
+        SistemaCompras s = sistemaComTresCompradores(volatil);
+
+        ResultadoRodada r = s.fecharRodada();
+
+        assertEquals("Volatil", r.getMercadoVencedor());
+        for (Pedido p : r.getPedidos()) {
+            assertEquals("pedido de " + p.getCompradorId(), "Volatil", p.getMercado());
+        }
+    }
+
     // ---------------------------------------------------------------- regressão da RN-08
     // Garantem que consumir as listas na compra confirmada não as consome quando a compra falha.
 
