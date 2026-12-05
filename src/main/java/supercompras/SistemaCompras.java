@@ -33,9 +33,10 @@ public class SistemaCompras {
         // junta todas as listas
         Map<String, Integer> lote = agruparLote();
         // pede cotacao pra todo mundo
-        Cotacao cotacao = cotarMercados(lote);
-        Mercado vencedor = cotacao.vencedor();
-        Map<String, BigDecimal> melhorPrecos = cotacao.melhorPrecos();
+        List<Cotacao> cotacoes = cotarMercados(lote);
+        Cotacao melhor = cotacoes.isEmpty() ? null : cotacoes.get(0);
+        Mercado vencedor = melhor == null ? null : melhor.mercado();
+        Map<String, BigDecimal> melhorPrecos = melhor == null ? null : melhor.precos();
         // compra
         String protocolo = comprarNoVencedor(vencedor, lote, melhorPrecos);
         ResultadoRodada r = new ResultadoRodada();
@@ -64,14 +65,12 @@ public class SistemaCompras {
         return lote;
     }
 
-    // o trecho da cotação produz dois valores (vencedor e melhorPrecos), por isso volta neste record
-    private record Cotacao(Mercado vencedor, Map<String, BigDecimal> melhorPrecos) {
+    /** Uma cotação de um mercado. A RN-08 percorre todas, da menor para a maior. */
+    private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, double total) {
     }
 
-    private Cotacao cotarMercados(Map<String, Integer> lote) {
-        Mercado vencedor = null;
-        double melhorTotal = 999999999;
-        Map<String, BigDecimal> melhorPrecos = null;
+    private List<Cotacao> cotarMercados(Map<String, Integer> lote) {
+        List<Cotacao> cotacoes = new ArrayList<>();
         for (Mercado m : mercados) {
             double total = 0;
             Map<String, BigDecimal> precos = null;
@@ -90,13 +89,11 @@ public class SistemaCompras {
                 System.out.println("erro no mercado " + m.nome());
                 continue;
             }
-            if (total < melhorTotal) {
-                melhorTotal = total;
-                vencedor = m;
-                melhorPrecos = precos;
-            }
+            cotacoes.add(new Cotacao(m, precos, total));
         }
-        return new Cotacao(vencedor, melhorPrecos);
+        // sort estável: em empate vence quem veio antes, como o legado
+        cotacoes.sort(Comparator.comparingDouble(Cotacao::total));
+        return cotacoes;
     }
 
     private String comprarNoVencedor(Mercado vencedor, Map<String, Integer> lote, Map<String, BigDecimal> melhorPrecos) {
