@@ -137,14 +137,6 @@ public class CaracterizacaoFecharRodadaTest {
         assertEquals("Ok", s.fecharRodada().getMercadoVencedor());
     }
 
-    @Test(expected = NullPointerException.class)
-    public void legadoSemNenhumaCotacaoValidaLancaNullPointerException() {
-        SistemaCompras s = sistema(mercado("Fora").falhandoAoCotar(new MercadoIndisponivelException("x")));
-        s.receberLista("ana", lista("LEI-0001", 1));
-
-        s.fecharRodada();
-    }
-
     @Test
     public void legadoCotaCadaMercadoUmaUnicaVez() {
         MercadoFalso a = mercado("A").comPreco("LEI-0001", "1.00");

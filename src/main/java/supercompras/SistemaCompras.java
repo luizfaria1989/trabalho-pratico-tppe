@@ -34,9 +34,12 @@ public class SistemaCompras {
         Map<String, Integer> lote = agruparLote();
         // pede cotacao pra todo mundo
         List<Cotacao> cotacoes = cotarMercados(lote);
-        Cotacao melhor = cotacoes.isEmpty() ? null : cotacoes.get(0);
-        Mercado vencedor = melhor == null ? null : melhor.mercado();
-        Map<String, BigDecimal> melhorPrecos = melhor == null ? null : melhor.precos();
+        if (cotacoes.isEmpty()) {
+            throw new SemCotacaoValidaException("nenhum mercado devolveu cotação válida para o lote");
+       }
+        Cotacao melhor = cotacoes.get(0);
+        Mercado vencedor = melhor.mercado();
+        Map<String, BigDecimal> melhorPrecos = melhor.precos();
         // compra
         String protocolo = comprarNoVencedor(vencedor, lote, melhorPrecos);
         ResultadoRodada r = new ResultadoRodada();
