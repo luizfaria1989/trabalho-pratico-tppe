@@ -1,8 +1,8 @@
 package supercompras;
 
 import java.math.BigDecimal;
-import java.util.*;
 import java.math.RoundingMode;
+import java.util.*;
 
 /**
  * Compras coletivas de supermercado.
@@ -13,6 +13,7 @@ public class SistemaCompras {
     public PedidoRepositorio repo;
     public Map<String, Map<String, Integer>> listas = new LinkedHashMap<>();
     static int contador = 0;
+
     /** RN-05: todo valor monetário vale com 2 casas decimais. */
     private static final int CASAS = 2;
 
@@ -79,23 +80,30 @@ public class SistemaCompras {
     private static BigDecimal arredondar(BigDecimal x) {
         return x.setScale(CASAS, RoundingMode.HALF_EVEN);
     }
+    
+    /** RN-05: soma dos itens do lote, arredondando linha a linha. */
+    private static BigDecimal totalDosItens(Map<String, BigDecimal> precos, Map<String, Integer> lote) {
+        BigDecimal total = BigDecimal.ZERO.setScale(CASAS);
+        for (String sku : lote.keySet()) {
+            BigDecimal preco = precos.get(sku);
+            if (preco != null) {
+                total = total.add(arredondar(preco.multiply(BigDecimal.valueOf(lote.get(sku)))));
+            }
+        }
+        return total;
+    }
 
     private List<Cotacao> cotarMercados(Map<String, Integer> lote) {
         List<Cotacao> cotacoes = new ArrayList<>();
         for (Mercado m : mercados) {
-            BigDecimal total = BigDecimal.ZERO.setScale(CASAS);
+            BigDecimal total = null;
             Map<String, BigDecimal> precos = null;
             BigDecimal frete = null;
             try {
                 precos = m.cotarPrecosUnitarios(lote);
-                for (String sku : lote.keySet()) {
-                    BigDecimal p = precos.get(sku);
-                    if (p != null) {
-                        total = total.add(arredondar(p.multiply(BigDecimal.valueOf(lote.get(sku)))));
-                    }
-                }
+                BigDecimal itens = totalDosItens(precos, lote);
                 frete = m.frete(lote);
-                total = total.add(arredondar(frete));
+                total = itens.add(arredondar(frete));
             } catch (Throwable t) {
                 System.out.println("erro no mercado " + m.nome());
                 continue;
