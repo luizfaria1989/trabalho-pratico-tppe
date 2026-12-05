@@ -83,4 +83,13 @@ public class CotacaoECompraTest {
 
         s.fecharRodada();
     }
+        @Test
+    public void totalArredondaCadaSkuAntesDeSomar() {
+        MercadoFalso soma = mercado("Zebra").comPreco("LEI-0001", "0.13").comPreco("ARZ-0002", "0.12");
+        MercadoFalso linha = mercado("Alfa").comPreco("LEI-0001", "0.125").comPreco("ARZ-0002", "0.125");
+        SistemaCompras s = sistema(soma, linha);
+        s.receberLista("ana", lista("LEI-0001", 1, "ARZ-0002", 1));
+
+        assertEquals("Alfa", s.fecharRodada().getMercadoVencedor());
+    }
 }
