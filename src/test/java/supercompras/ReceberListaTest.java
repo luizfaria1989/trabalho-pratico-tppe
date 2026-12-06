@@ -81,4 +81,23 @@ public class ReceberListaTest {
         ResultadoRodada r = sistema.fecharRodada();
         assertEquals(lista("LEI-0001", 2), r.getPedidos().get(0).getItens());
     }
+
+    @Test
+    public void rn02_rejeitaSegundaListaNaMesmaRodadaEPermiteEmNovaRodada() {
+        sistema.receberLista("ana", lista("LEI-0001", 2));
+
+        try {
+            sistema.receberLista("ana", lista("ARZ-0002", 5));
+            fail("segunda lista do mesmo comprador na mesma rodada deveria falhar");
+        } catch (EntradaInvalidaException e) {
+            assertFalse(e.getMessage().contains("ana"));
+        }
+
+        ResultadoRodada r1 = sistema.fecharRodada();
+        assertEquals(lista("LEI-0001", 2), r1.getPedidos().get(0).getItens());
+
+        sistema.receberLista("ana", lista("ARZ-0002", 3));
+        ResultadoRodada r2 = sistema.fecharRodada();
+        assertEquals(lista("ARZ-0002", 3), r2.getPedidos().get(0).getItens());
+    }
 }
