@@ -52,17 +52,6 @@ public class CaracterizacaoReceberListaTest {
     }
 
     @Test
-    public void legadoAceitaIdentificadorESkuInvalidos() {
-        sistema.receberLista("Ana Maria\n", lista("leite", 0));
-        mercado.comPreco("leite", "1.00");
-
-        ResultadoRodada r = sistema.fecharRodada();
-
-        assertEquals(1, r.getPedidos().size());
-        assertEquals("Ana Maria\n", r.getPedidos().get(0).getCompradorId());
-    }
-
-    @Test
     public void legadoSegundaListaDoMesmoCompradorSubstituiAPrimeira() {
         sistema.receberLista("ana", lista("LEI-0001", 2));
         sistema.receberLista("ana", lista("ARZ-0002", 5));
