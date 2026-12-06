@@ -1,11 +1,13 @@
 package supercompras;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -85,10 +87,14 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
         PreparedStatement s = conexao.prepareStatement("SELECT * FROM pedido_item WHERE pedido_id = ?");
         s.setString(1, p.getId());
         ResultSet ri = s.executeQuery();
+        Map<String, Integer> itens = new HashMap<>();
+        Map<String, BigDecimal> valores = new HashMap<>();
         while (ri.next()) {
-            p.getItens().put(ri.getString("sku"), ri.getInt("quantidade"));
-            p.getValoresPorSku().put(ri.getString("sku"), ri.getBigDecimal("valor"));
+            itens.put(ri.getString("sku"), ri.getInt("quantidade"));
+            valores.put(ri.getString("sku"), ri.getBigDecimal("valor"));
         }
+        p.setItens(itens);
+        p.setValoresPorSku(valores);
     }
 
     /** Barricada da RN-11: só o formato da RN-01 chega ao banco. */
