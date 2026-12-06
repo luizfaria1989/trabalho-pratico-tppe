@@ -1,0 +1,58 @@
+package supercompras;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.fail;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.Test;
+
+/** Testes de integração da barricada de entrada (RN-01 e RN-02) em {@link SistemaCompras#receberLista}. */
+public class ReceberListaTest {
+
+    private final List<String> eventos = new ArrayList<>();
+    private final MercadoFalso mercado = new MercadoFalso("M", eventos)
+            .comPreco("LEI-0001", "1.00")
+            .comPreco("ARZ-0002", "1.00");
+    private final RepositorioEmMemoria repo = new RepositorioEmMemoria(eventos);
+    private final SistemaCompras sistema = new SistemaCompras(List.of(mercado), repo);
+
+    private static Map<String, Integer> lista(Object... skuQuantidade) {
+        Map<String, Integer> m = new LinkedHashMap<>();
+        for (int i = 0; i < skuQuantidade.length; i += 2) {
+            m.put((String) skuQuantidade[i], (Integer) skuQuantidade[i + 1]);
+        }
+        return m;
+    }
+
+    @Test
+    public void rn01_aceitaIdentificadorValido() {
+        sistema.receberLista("ana.silva-01", lista("LEI-0001", 2));
+
+        ResultadoRodada r = sistema.fecharRodada();
+
+        assertEquals("ana.silva-01", r.getPedidos().get(0).getCompradorId());
+    }
+
+    @Test
+    public void rn01_rejeitaIdentificadorInvalidoSemVazarValorNemDeixarRastro() {
+        sistema.receberLista("bia", lista("LEI-0001", 1));
+        String idHostil = "Ana Maria\n";
+
+        try {
+            sistema.receberLista(idHostil, lista("ARZ-0002", 5));
+            fail("identificador invalido deveria lancar EntradaInvalidaException");
+        } catch (EntradaInvalidaException e) {
+            assertFalse(e.getMessage().contains("Ana"));
+        }
+
+        ResultadoRodada r = sistema.fecharRodada();
+        assertEquals(1, r.getPedidos().size());
+        assertEquals("bia", r.getPedidos().get(0).getCompradorId());
+        assertFalse(mercado.lotesCotados.get(0).containsKey("ARZ-0002"));
+    }
+}
