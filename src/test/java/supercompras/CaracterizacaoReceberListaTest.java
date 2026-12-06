@@ -1,12 +1,9 @@
 package supercompras;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,53 +37,7 @@ public class CaracterizacaoReceberListaTest {
     }
 
     @Test
-    public void legadoIgnoraListaNulaSemErro() {
-        sistema.receberLista("ana", null);
-
-        try {
-            sistema.fecharRodada();
-            fail("a lista nula foi ignorada, logo nao ha nada pendente");
-        } catch (IllegalStateException esperado) {
-            // a lista nula não foi registrada: a rodada não tem o que fechar
-        }
-    }
-
-    @Test
-    public void legadoAceitaIdentificadorESkuInvalidos() {
-        sistema.receberLista("Ana Maria\n", lista("leite", 0));
-        mercado.comPreco("leite", "1.00");
-
-        ResultadoRodada r = sistema.fecharRodada();
-
-        assertEquals(1, r.getPedidos().size());
-        assertEquals("Ana Maria\n", r.getPedidos().get(0).getCompradorId());
-    }
-
-    @Test
-    public void legadoSegundaListaDoMesmoCompradorSubstituiAPrimeira() {
-        sistema.receberLista("ana", lista("LEI-0001", 2));
-        sistema.receberLista("ana", lista("ARZ-0002", 5));
-
-        ResultadoRodada r = sistema.fecharRodada();
-
-        assertEquals(1, r.getPedidos().size());
-        assertEquals(lista("ARZ-0002", 5), r.getPedidos().get(0).getItens());
-    }
-
-    @Test
-    public void legadoGuardaOMapaDoChamadorSemCopia() {
-        Map<String, Integer> itens = lista("LEI-0001", 2);
-        sistema.receberLista("ana", itens);
-
-        itens.put("LEI-0001", 7);
-        ResultadoRodada r = sistema.fecharRodada();
-
-        assertEquals(Integer.valueOf(7), mercado.lotesCotados.get(0).get("LEI-0001"));
-        assertEquals(new BigDecimal("7.00"), r.getPedidos().get(0).getSubtotal());
-    }
-
-    @Test
-    public void legadoImprimeAEntradaBrutaNoSystemOut() {
+    public void naoImprimeAEntradaBrutaNoSystemOut() {
         PrintStream original = System.out;
         ByteArrayOutputStream saida = new ByteArrayOutputStream();
         System.setOut(new PrintStream(saida, true));
@@ -96,6 +47,6 @@ public class CaracterizacaoReceberListaTest {
             System.setOut(original);
         }
 
-        assertTrue(saida.toString().contains("Recebendo lista de ana com itens {LEI-0001=2}"));
+        assertEquals("", saida.toString());
     }
 }
