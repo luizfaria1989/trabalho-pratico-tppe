@@ -1,0 +1,77 @@
+package supercompras;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+
+import java.math.BigDecimal;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Map;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+
+/**
+ * RN-12: robustez do {@link PedidoRepositorioJdbc} contra um H2 em memória de verdade.
+ *
+ * <p>A {@link ConexaoRastreada} anota quais recursos JDBC ficaram abertos, se a conexão foi
+ * fechada e permite simular falhas do banco.
+ */
+public class PedidoRepositorioJdbcRobustezTest {
+
+    private ConexaoRastreada rastreada;
+
+    @Before
+    public void abrirBanco() throws SQLException {
+        // "jdbc:h2:mem:" sem nome: banco privado desta conexão, some ao fechá-la.
+        rastreada = new ConexaoRastreada(DriverManager.getConnection("jdbc:h2:mem:"));
+    }
+
+    @After
+    public void fecharBanco() throws SQLException {
+        // o teste é o dono da conexão: quem fecha é ele, nunca o repositório
+        rastreada.fecharConexaoReal();
+    }
+
+    /** Pedido de exemplo com dois SKUs. */
+    static Pedido pedido(String compradorId) {
+        return pedido("P-1", compradorId);
+    }
+
+    static Pedido pedido(String protocolo, String compradorId) {
+        return new Pedido(protocolo, compradorId, "Mercado Bom",
+                Map.of("LEI-0001", 2, "ARZ-0002", 1),
+                Map.of("LEI-0001", new BigDecimal("5.00"), "ARZ-0002", new BigDecimal("3.50")),
+                new BigDecimal("1.50"));
+    }
+
+    @Test
+    public void nuncaFechaAConexaoQueRecebeu() throws SQLException {
+        PedidoRepositorio repo = new PedidoRepositorioJdbc(rastreada.conexao());
+        repo.salvar(pedido("ana"));
+        repo.buscarPorComprador("ana");
+        try {
+            repo.salvar(pedido("ana")); // id repetido: falha no banco
+        } catch (PersistenciaException esperado) {
+            // o caminho de falha também não pode fechar a conexão
+        }
+
+        assertFalse("o repositório não é dono da conexão", rastreada.fechouConexao());
+        assertFalse(rastreada.real().isClosed());
+    }
+
+    @Test
+    public void construtorCriaOEsquemaSeNaoExisteSemApagarOQueJaExiste() {
+        new PedidoRepositorioJdbc(rastreada.conexao()).salvar(pedido("ana"));
+
+        // um segundo repositório sobre o mesmo banco não pode recriar (nem limpar) as tabelas
+        PedidoRepositorio outro = new PedidoRepositorioJdbc(rastreada.conexao());
+
+        List<Pedido> lidos = outro.buscarPorComprador("ana");
+        assertEquals(1, lidos.size());
+        assertEquals("P-1-ana", lidos.get(0).getId());
+        assertEquals(new BigDecimal("10.00"), lidos.get(0).getTotal());
+    }
+}
