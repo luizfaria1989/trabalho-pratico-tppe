@@ -1,10 +1,12 @@
 package supercompras;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.After;
@@ -48,5 +50,55 @@ public class PedidoRepositorioJdbcTest {
         assertEquals(protocolo + "-ana", p.getId());
         assertEquals(Integer.valueOf(2), p.getItens().get("ARROZ-5KG"));
         assertEquals(new BigDecimal("20.00"), p.getValoresPorSku().get("ARROZ-5KG"));
+    }
+
+    @Test
+    public void rn11BuscaComInjecaoNaoDevolvePedidosDeOutros() {
+        repo.salvar(pedido("ana", "M", "P-1"));
+        repo.salvar(pedido("bia", "M", "P-1"));
+
+        assertTrue(repo.buscarPorComprador("x' OR '1'='1").isEmpty());
+        assertTrue(repo.buscarPorComprador("ana' OR comprador_id <> 'ana").isEmpty());
+    }
+
+    @Test
+    public void rn11BuscaComIdForaDoFormatoDevolveListaVazia() {
+        // gravados direto no repositório, sem passar pela barricada do receberLista
+        List<String> foraDoFormato = Arrays.asList(null, "", "ab", "Ana", " ana", "ana ", "ana\n",
+                "joão", "_ana", "a".repeat(31), "ana;bia", "\u0661\u0662\u0663");
+        for (String id : foraDoFormato) {
+            if (id != null && !id.isEmpty()) repo.salvar(pedido(id, "M", "P-1"));
+        }
+        int consultasAntes = rastreada.statementsCriados();
+
+        for (String id : foraDoFormato) {
+            assertTrue("id: " + id, repo.buscarPorComprador(id).isEmpty());
+        }
+        assertEquals("não deve nem consultar o banco", consultasAntes, rastreada.statementsCriados());
+    }
+
+    @Test
+    public void rn11BuscaNaoAlteraOBanco() {
+        repo.salvar(pedido("ana", "M", "P-1"));
+
+        repo.buscarPorComprador("x'; DELETE FROM pedido_item; DELETE FROM pedido; --");
+        repo.buscarPorComprador("x'; DROP TABLE pedido; --");
+
+        List<Pedido> lidos = repo.buscarPorComprador("ana");
+        assertEquals(1, lidos.size());
+        assertEquals(Integer.valueOf(2), lidos.get(0).getItens().get("ARROZ-5KG"));
+    }
+
+    @Test
+    public void rn11BuscaDevolveSoOsPedidosDoComprador() {
+        repo.salvar(pedido("ana.souza-1", "M", "P-1"));
+        repo.salvar(pedido("bia_2", "M", "P-1"));
+        repo.salvar(pedido("bia_2", "M", "P-2"));
+
+        List<Pedido> lidos = repo.buscarPorComprador("bia_2");
+
+        assertEquals(2, lidos.size());
+        for (Pedido p : lidos) assertEquals("bia_2", p.getCompradorId());
+        assertEquals(1, repo.buscarPorComprador("ana.souza-1").size());
     }
 }
