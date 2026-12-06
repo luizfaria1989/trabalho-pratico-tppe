@@ -60,4 +60,25 @@ public class ReceberListaTest {
     public void rn02_rejeitaMapaNulo() {
         sistema.receberLista("ana", null);
     }
+
+    @Test
+    public void rn02_rejeitaListaInvalidaMantendoIdentificadorLivreESemVazarSku() {
+        String skuHostil = "DROP-TABLE-0001";
+        try {
+            sistema.receberLista("ana", lista(skuHostil, 1));
+            fail("sku invalido deveria ser recusado");
+        } catch (EntradaInvalidaException e) {
+            assertFalse(e.getMessage().contains(skuHostil));
+        }
+
+        try {
+            sistema.receberLista("ana", lista("LEI-0001", 0));
+            fail("quantidade zero deveria ser recusada");
+        } catch (EntradaInvalidaException esperado) {
+        }
+
+        sistema.receberLista("ana", lista("LEI-0001", 2));
+        ResultadoRodada r = sistema.fecharRodada();
+        assertEquals(lista("LEI-0001", 2), r.getPedidos().get(0).getItens());
+    }
 }
