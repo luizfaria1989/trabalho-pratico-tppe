@@ -1,7 +1,6 @@
 package supercompras;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -78,13 +77,5 @@ public class CaracterizacaoPedidoRepositorioJdbcTest {
 
         assertEquals(1, lidos.size());
         assertEquals("bia", lidos.get(0).getCompradorId());
-    }
-
-    @Test
-    public void legadoNaoFechaStatementsNemResultSets() {
-        repo.salvar(pedido("ana", "M", "P-1"));
-        repo.buscarPorComprador("ana");
-
-        assertTrue(rastreada.recursosAbertos() > 0);
     }
 }

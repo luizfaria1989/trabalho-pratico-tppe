@@ -204,4 +204,62 @@ public class PedidoRepositorioJdbcRobustezTest {
 
         assertEquals("falha simulada ao religar o autocommit", e.getCause().getMessage());
     }
+
+    /** Nenhum recurso JDBC pode ficar aberto, e a operação precisa ter criado algum (senão nada provou). */
+    private void assertTodosOsRecursosFechados(String caminho) {
+        assertTrue(caminho + ": nenhum Statement foi criado", rastreada.statementsCriados() > 0);
+        assertEquals(caminho + ": recursos JDBC abertos", 0, rastreada.recursosAbertos());
+    }
+
+    @Test
+    public void construtorFechaOsRecursosQueAbre() {
+        new PedidoRepositorioJdbc(rastreada.conexao());
+
+        assertTodosOsRecursosFechados("construtor");
+    }
+
+    @Test
+    public void salvarFechaOsRecursosQuandoGrava() {
+        PedidoRepositorio repo = new PedidoRepositorioJdbc(rastreada.conexao());
+        rastreada.esquecerRecursos();
+
+        repo.salvar(pedido("ana"));
+
+        assertTodosOsRecursosFechados("salvar com sucesso");
+    }
+
+    @Test
+    public void salvarFechaOsRecursosQuandoFalha() {
+        PedidoRepositorio repo = new PedidoRepositorioJdbc(rastreada.conexao());
+        rastreada.esquecerRecursos();
+        rastreada.falhandoAoExecutar("pedido_item");
+
+        salvarEsperandoFalha(repo, pedido("ana"));
+
+        assertTodosOsRecursosFechados("salvar com falha");
+    }
+
+    @Test
+    public void buscarFechaOsRecursosQuandoLe() {
+        PedidoRepositorio repo = new PedidoRepositorioJdbc(rastreada.conexao());
+        repo.salvar(pedido("P-1", "ana"));
+        repo.salvar(pedido("P-2", "ana"));
+        rastreada.esquecerRecursos();
+
+        assertEquals(2, repo.buscarPorComprador("ana").size());
+
+        assertTodosOsRecursosFechados("buscar com sucesso");
+    }
+
+    @Test
+    public void buscarFechaOsRecursosQuandoFalhaNoMeioDaLeitura() {
+        PedidoRepositorio repo = new PedidoRepositorioJdbc(rastreada.conexao());
+        repo.salvar(pedido("ana"));
+        rastreada.esquecerRecursos();
+        rastreada.falhandoAoExecutar("pedido_item"); // lê o pedido, falha ao ler os itens
+
+        assertFalhaSqlViraPersistencia("buscar", () -> repo.buscarPorComprador("ana"));
+
+        assertTodosOsRecursosFechados("buscar com falha");
+    }
 }
