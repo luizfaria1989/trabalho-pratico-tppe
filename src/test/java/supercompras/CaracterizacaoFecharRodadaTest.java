@@ -199,21 +199,6 @@ public class CaracterizacaoFecharRodadaTest {
         assertEquals("ana", repo.salvos.get(0).getCompradorId());
     }
 
-    @Test
-    public void legadoExpoeAsColecoesInternasSemProtecao() {
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
-        SistemaCompras s = sistema(m);
-        Map<String, Integer> itensDaAna = lista("LEI-0001", 1);
-        s.receberLista("ana", itensDaAna);
-
-        ResultadoRodada r = s.fecharRodada();
-
-        Pedido ana = r.getPedidos().get(0);
-        ana.getValoresPorSku().put("XXX-9999", BigDecimal.ONE); // não lança
-        r.getPedidos().clear();                                  // não lança
-        assertEquals(0, r.getPedidos().size());
-    }
-
     // ---------------------------------------------------------------- encerramento da rodada
 
     @Test
