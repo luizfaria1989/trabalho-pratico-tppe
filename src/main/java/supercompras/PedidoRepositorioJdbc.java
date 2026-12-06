@@ -1,6 +1,7 @@
 package supercompras;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -9,16 +10,16 @@ import java.util.List;
 import java.util.Map;
 
 public class PedidoRepositorioJdbc implements PedidoRepositorio {
-    Connection c;
+    private final Connection conexao;
 
-    public PedidoRepositorioJdbc(Connection c) {
-        this.c = c;
+    public PedidoRepositorioJdbc(Connection conexao) {
+        this.conexao = conexao;
         try {
-            Statement s = c.createStatement();
-            s.execute("CREATE TABLE IF NOT EXISTS pedido (id VARCHAR(200) PRIMARY KEY, comprador_id VARCHAR(100), "
-                    + "mercado VARCHAR(200), protocolo VARCHAR(200), subtotal DECIMAL(19,2), frete DECIMAL(19,2), total DECIMAL(19,2))");
-            s.execute("CREATE TABLE IF NOT EXISTS pedido_item (pedido_id VARCHAR(200), sku VARCHAR(20), "
-                    + "quantidade INT, valor DECIMAL(19,2))");
+            Statement s = conexao.createStatement();
+            s.execute("CREATE TABLE IF NOT EXISTS pedido (id VARCHAR PRIMARY KEY, comprador_id VARCHAR, "
+                    + "mercado VARCHAR, protocolo VARCHAR, subtotal DECIMAL(1000,2), frete DECIMAL(1000,2), total DECIMAL(1000,2))");
+            s.execute("CREATE TABLE IF NOT EXISTS pedido_item (pedido_id VARCHAR, sku VARCHAR, "
+                    + "quantidade INT, valor DECIMAL(1000,2))");
         } catch (SQLException e) {
             e.printStackTrace();
         }
@@ -26,13 +27,22 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
 
     public void salvar(Pedido p) {
         try {
-            Statement s = c.createStatement();
-            s.executeUpdate("INSERT INTO pedido VALUES ('" + p.getId() + "', '" + p.getCompradorId() + "', '"
-                    + p.getMercado() + "', '" + p.getProtocolo() + "', " + p.getSubtotal() + ", " + p.getFrete()
-                    + ", " + p.getTotal() + ")");
+            PreparedStatement s = conexao.prepareStatement("INSERT INTO pedido VALUES (?, ?, ?, ?, ?, ?, ?)");
+            s.setString(1, p.getId());
+            s.setString(2, p.getCompradorId());
+            s.setString(3, p.getMercado());
+            s.setString(4, p.getProtocolo());
+            s.setBigDecimal(5, p.getSubtotal());
+            s.setBigDecimal(6, p.getFrete());
+            s.setBigDecimal(7, p.getTotal());
+            s.executeUpdate();
+            PreparedStatement si = conexao.prepareStatement("INSERT INTO pedido_item VALUES (?, ?, ?, ?)");
             for (Map.Entry<String, Integer> e : p.getItens().entrySet()) {
-                s.executeUpdate("INSERT INTO pedido_item VALUES ('" + p.getId() + "', '" + e.getKey() + "', "
-                        + e.getValue() + ", " + p.getValoresPorSku().get(e.getKey()) + ")");
+                si.setString(1, p.getId());
+                si.setString(2, e.getKey());
+                si.setInt(3, e.getValue());
+                si.setBigDecimal(4, p.getValoresPorSku().get(e.getKey()));
+                si.executeUpdate();
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -41,29 +51,53 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
 
     public List<Pedido> buscarPorComprador(String compradorId) {
         List<Pedido> r = new ArrayList<>();
+        if (!identificadorValido(compradorId)) {
+            return r;
+        }
         try {
-            Statement s = c.createStatement();
-            ResultSet rs = s.executeQuery("SELECT * FROM pedido WHERE comprador_id = '" + compradorId + "'");
+            PreparedStatement s = conexao.prepareStatement("SELECT * FROM pedido WHERE comprador_id = ?");
+            s.setString(1, compradorId);
+            ResultSet rs = s.executeQuery();
             while (rs.next()) {
-                Pedido p = new Pedido();
-                p.setId(rs.getString("id"));
-                p.setCompradorId(rs.getString("comprador_id"));
-                p.setMercado(rs.getString("mercado"));
-                p.setProtocolo(rs.getString("protocolo"));
-                p.setSubtotal(rs.getBigDecimal("subtotal"));
-                p.setFrete(rs.getBigDecimal("frete"));
-                p.setTotal(rs.getBigDecimal("total"));
-                Statement s2 = c.createStatement();
-                ResultSet ri = s2.executeQuery("SELECT * FROM pedido_item WHERE pedido_id = '" + p.getId() + "'");
-                while (ri.next()) {
-                    p.getItens().put(ri.getString("sku"), ri.getInt("quantidade"));
-                    p.getValoresPorSku().put(ri.getString("sku"), ri.getBigDecimal("valor"));
-                }
+                Pedido p = lerPedido(rs);
+                lerItens(p);
                 r.add(p);
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
         return r;
+    }
+
+    private static Pedido lerPedido(ResultSet rs) throws SQLException {
+        Pedido p = new Pedido();
+        p.setId(rs.getString("id"));
+        p.setCompradorId(rs.getString("comprador_id"));
+        p.setMercado(rs.getString("mercado"));
+        p.setProtocolo(rs.getString("protocolo"));
+        p.setSubtotal(rs.getBigDecimal("subtotal"));
+        p.setFrete(rs.getBigDecimal("frete"));
+        p.setTotal(rs.getBigDecimal("total"));
+        return p;
+    }
+
+    private void lerItens(Pedido p) throws SQLException {
+        PreparedStatement s = conexao.prepareStatement("SELECT * FROM pedido_item WHERE pedido_id = ?");
+        s.setString(1, p.getId());
+        ResultSet ri = s.executeQuery();
+        while (ri.next()) {
+            p.getItens().put(ri.getString("sku"), ri.getInt("quantidade"));
+            p.getValoresPorSku().put(ri.getString("sku"), ri.getBigDecimal("valor"));
+        }
+    }
+
+    /** Barricada da RN-11: só o formato da RN-01 chega ao banco. */
+    private static boolean identificadorValido(String compradorId) {
+        try {
+            new Comprador(compradorId);
+            return true;
+        } catch (EntradaInvalidaException e) {
+            return false;
+        }
     }
 }
