@@ -2,6 +2,8 @@ package supercompras;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.math.BigDecimal;
 import java.sql.DriverManager;
@@ -73,5 +75,39 @@ public class PedidoRepositorioJdbcRobustezTest {
         assertEquals(1, lidos.size());
         assertEquals("P-1-ana", lidos.get(0).getId());
         assertEquals(new BigDecimal("10.00"), lidos.get(0).getTotal());
+    }
+
+    /** Falha SQL tem de chegar como PersistenciaException, com a SQLException original como causa. */
+    private static void assertFalhaSqlViraPersistencia(String operacao, Runnable acao) {
+        try {
+            acao.run();
+            fail(operacao + ": a falha do banco foi engolida");
+        } catch (PersistenciaException e) {
+            assertTrue(operacao + ": a causa deve ser a SQLException, foi " + e.getCause(),
+                    e.getCause() instanceof SQLException);
+        }
+    }
+
+    @Test
+    public void falhaSqlAoSalvarViraPersistenciaException() {
+        PedidoRepositorio repo = new PedidoRepositorioJdbc(rastreada.conexao());
+        repo.salvar(pedido("ana"));
+
+        assertFalhaSqlViraPersistencia("salvar com id repetido", () -> repo.salvar(pedido("ana")));
+    }
+
+    @Test
+    public void falhaSqlAoBuscarViraPersistenciaException() throws SQLException {
+        PedidoRepositorio repo = new PedidoRepositorioJdbc(rastreada.conexao());
+        rastreada.fecharConexaoReal(); // banco caiu
+
+        assertFalhaSqlViraPersistencia("buscar", () -> repo.buscarPorComprador("ana"));
+    }
+
+    @Test
+    public void falhaSqlAoCriarOEsquemaViraPersistenciaException() throws SQLException {
+        rastreada.fecharConexaoReal(); // banco caiu antes de o repositório nascer
+
+        assertFalhaSqlViraPersistencia("construtor", () -> new PedidoRepositorioJdbc(rastreada.conexao()));
     }
 }

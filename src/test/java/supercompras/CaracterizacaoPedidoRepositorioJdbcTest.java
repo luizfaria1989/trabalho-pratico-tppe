@@ -81,16 +81,6 @@ public class CaracterizacaoPedidoRepositorioJdbcTest {
     }
 
     @Test
-    public void legadoEngoleAsFalhasComAConexaoFechada() throws Exception {
-        rastreada.fecharConexaoReal();
-
-        repo.salvar(pedido("ana", "M", "P-1"));
-        List<Pedido> lidos = repo.buscarPorComprador("ana");
-
-        assertTrue(lidos.isEmpty());
-    }
-
-    @Test
     public void legadoNaoFechaStatementsNemResultSets() {
         repo.salvar(pedido("ana", "M", "P-1"));
         repo.buscarPorComprador("ana");
