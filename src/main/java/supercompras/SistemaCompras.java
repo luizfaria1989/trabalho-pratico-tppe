@@ -54,6 +54,9 @@ public class SistemaCompras {
     // recebe a lista de um comprador
     public void receberLista(String compradorId, Map<String, Integer> itens) {
         new Comprador(compradorId);
+        if (listas.containsKey(compradorId)) {
+            throw new EntradaInvalidaException("Comprador já enviou lista nesta rodada");
+        }
         System.out.println("Recebendo lista de " + compradorId + " com itens " + itens);
         ListaCompras.validar(itens);
         listas.put(compradorId, itens);

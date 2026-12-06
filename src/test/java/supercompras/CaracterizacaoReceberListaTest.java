@@ -40,17 +40,6 @@ public class CaracterizacaoReceberListaTest {
     }
 
     @Test
-    public void legadoSegundaListaDoMesmoCompradorSubstituiAPrimeira() {
-        sistema.receberLista("ana", lista("LEI-0001", 2));
-        sistema.receberLista("ana", lista("ARZ-0002", 5));
-
-        ResultadoRodada r = sistema.fecharRodada();
-
-        assertEquals(1, r.getPedidos().size());
-        assertEquals(lista("ARZ-0002", 5), r.getPedidos().get(0).getItens());
-    }
-
-    @Test
     public void legadoGuardaOMapaDoChamadorSemCopia() {
         Map<String, Integer> itens = lista("LEI-0001", 2);
         sistema.receberLista("ana", itens);
