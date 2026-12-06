@@ -88,16 +88,6 @@ public class CaracterizacaoPedidoRepositorioJdbcTest {
     }
 
     @Test
-    public void legadoBuscaComInjecaoDevolvePedidosDeOutros() {
-        repo.salvar(pedido("ana", "M", "P-1"));
-        repo.salvar(pedido("bia", "M", "P-1"));
-
-        List<Pedido> lidos = repo.buscarPorComprador("x' OR '1'='1");
-
-        assertEquals(2, lidos.size());
-    }
-
-    @Test
     public void legadoEngoleAsFalhasComAConexaoFechada() throws Exception {
         rastreada.fecharConexaoReal();
 

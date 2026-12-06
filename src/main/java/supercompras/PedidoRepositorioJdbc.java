@@ -51,6 +51,9 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
 
     public List<Pedido> buscarPorComprador(String compradorId) {
         List<Pedido> r = new ArrayList<>();
+        if (!identificadorValido(compradorId)) {
+            return r;
+        }
         try {
             Statement s = conexao.createStatement();
             ResultSet rs = s.executeQuery("SELECT * FROM pedido WHERE comprador_id = '" + compradorId + "'");
@@ -76,5 +79,15 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
             e.printStackTrace();
         }
         return r;
+    }
+
+    /** Barricada da RN-11: só o formato da RN-01 chega ao banco. */
+    private static boolean identificadorValido(String compradorId) {
+        try {
+            new Comprador(compradorId);
+            return true;
+        } catch (EntradaInvalidaException e) {
+            return false;
+        }
     }
 }
