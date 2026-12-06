@@ -101,4 +101,27 @@ public class PedidoRepositorioJdbcTest {
         for (Pedido p : lidos) assertEquals("bia_2", p.getCompradorId());
         assertEquals(1, repo.buscarPorComprador("ana.souza-1").size());
     }
+
+    @Test
+    public void rn11GravaNomesLongosEValoresAltosSemCortar() {
+        String mercado = "Mercado ".repeat(100);          // 800 caracteres
+        String protocolo = "PROTOCOLO-".repeat(30);       // 300 caracteres, e o id fica maior ainda
+        BigDecimal alto = new BigDecimal("123456789012345678901234567890.99");
+        Pedido p = pedido("ana", mercado, protocolo);
+        p.getValoresPorSku().put("ARROZ-5KG", alto);
+        p.setSubtotal(alto);
+        p.setTotal(alto);
+        repo.salvar(p);
+
+        List<Pedido> lidos = repo.buscarPorComprador("ana");
+
+        assertEquals(1, lidos.size());
+        Pedido lido = lidos.get(0);
+        assertEquals(mercado, lido.getMercado());
+        assertEquals(protocolo, lido.getProtocolo());
+        assertEquals(protocolo + "-ana", lido.getId());
+        assertEquals(alto, lido.getValoresPorSku().get("ARROZ-5KG"));
+        assertEquals(alto, lido.getSubtotal());
+        assertEquals(alto, lido.getTotal());
+    }
 }
