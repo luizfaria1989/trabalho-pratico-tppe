@@ -56,7 +56,7 @@ public class SistemaCompras {
         new Comprador(compradorId);
         System.out.println("Recebendo lista de " + compradorId + " com itens " + itens);
         if (itens == null) {
-            return;
+            throw new EntradaInvalidaException("Lista inválida");
         }
         listas.put(compradorId, itens);
     }

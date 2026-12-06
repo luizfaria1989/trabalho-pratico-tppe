@@ -40,18 +40,6 @@ public class CaracterizacaoReceberListaTest {
     }
 
     @Test
-    public void legadoIgnoraListaNulaSemErro() {
-        sistema.receberLista("ana", null);
-
-        try {
-            sistema.fecharRodada();
-            fail("a lista nula foi ignorada, logo nao ha nada pendente");
-        } catch (IllegalStateException esperado) {
-            // a lista nula não foi registrada: a rodada não tem o que fechar
-        }
-    }
-
-    @Test
     public void legadoSegundaListaDoMesmoCompradorSubstituiAPrimeira() {
         sistema.receberLista("ana", lista("LEI-0001", 2));
         sistema.receberLista("ana", lista("ARZ-0002", 5));
