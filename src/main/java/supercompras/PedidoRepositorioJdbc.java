@@ -28,37 +28,63 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
     }
 
     public void salvar(Pedido p) {
+        boolean autoCommitOriginal;
         try {
-            boolean autoCommitOriginal = conexao.getAutoCommit();
-            conexao.setAutoCommit(false);
-            try {
-                PreparedStatement s = conexao.prepareStatement("INSERT INTO pedido VALUES (?, ?, ?, ?, ?, ?, ?)");
-                s.setString(1, p.getId());
-                s.setString(2, p.getCompradorId());
-                s.setString(3, p.getMercado());
-                s.setString(4, p.getProtocolo());
-                s.setBigDecimal(5, p.getSubtotal());
-                s.setBigDecimal(6, p.getFrete());
-                s.setBigDecimal(7, p.getTotal());
-                s.executeUpdate();
-                PreparedStatement si = conexao.prepareStatement("INSERT INTO pedido_item VALUES (?, ?, ?, ?)");
-                for (Map.Entry<String, Integer> e : p.getItens().entrySet()) {
-                    si.setString(1, p.getId());
-                    si.setString(2, e.getKey());
-                    si.setInt(3, e.getValue());
-                    si.setBigDecimal(4, p.getValoresPorSku().get(e.getKey()));
-                    si.executeUpdate();
-                }
-                conexao.commit();
-            } catch (SQLException e) {
-                conexao.rollback();
-                throw e;
-            } finally {
-                conexao.setAutoCommit(autoCommitOriginal);
-            }
+            autoCommitOriginal = conexao.getAutoCommit();
         } catch (SQLException e) {
             throw new PersistenciaException("falha ao salvar o pedido", e);
         }
+        SQLException falha = null;
+        boolean confirmado = false;
+        try {
+            conexao.setAutoCommit(false);
+            PreparedStatement s = conexao.prepareStatement("INSERT INTO pedido VALUES (?, ?, ?, ?, ?, ?, ?)");
+            s.setString(1, p.getId());
+            s.setString(2, p.getCompradorId());
+            s.setString(3, p.getMercado());
+            s.setString(4, p.getProtocolo());
+            s.setBigDecimal(5, p.getSubtotal());
+            s.setBigDecimal(6, p.getFrete());
+            s.setBigDecimal(7, p.getTotal());
+            s.executeUpdate();
+            PreparedStatement si = conexao.prepareStatement("INSERT INTO pedido_item VALUES (?, ?, ?, ?)");
+            for (Map.Entry<String, Integer> e : p.getItens().entrySet()) {
+                si.setString(1, p.getId());
+                si.setString(2, e.getKey());
+                si.setInt(3, e.getValue());
+                si.setBigDecimal(4, p.getValoresPorSku().get(e.getKey()));
+                si.executeUpdate();
+            }
+            conexao.commit();
+            confirmado = true;
+        } catch (SQLException e) {
+            falha = e;
+        } finally {
+            if (!confirmado) {
+                try {
+                    conexao.rollback();
+                } catch (SQLException e) {
+                    falha = acumular(falha, e);
+                }
+            }
+            try {
+                conexao.setAutoCommit(autoCommitOriginal);
+            } catch (SQLException e) {
+                falha = acumular(falha, e);
+            }
+        }
+        if (falha != null) {
+            throw new PersistenciaException("falha ao salvar o pedido", falha);
+        }
+    }
+
+    /** Nada é engolido: a primeira falha continua sendo a principal e as seguintes ficam suprimidas nela. */
+    private static SQLException acumular(SQLException anterior, SQLException nova) {
+        if (anterior == null) {
+            return nova;
+        }
+        anterior.addSuppressed(nova);
+        return anterior;
     }
 
     public List<Pedido> buscarPorComprador(String compradorId) {
