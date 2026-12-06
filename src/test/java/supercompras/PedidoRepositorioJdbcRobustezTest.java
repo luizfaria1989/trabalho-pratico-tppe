@@ -121,4 +121,30 @@ public class PedidoRepositorioJdbcRobustezTest {
         rastreada.semFalhasAoExecutar();
         assertEquals("pedido sem itens não pode ficar no banco", List.of(), repo.buscarPorComprador("ana"));
     }
+
+    /** Salva um pedido com sucesso e outro com falha, partindo do autocommit dado. */
+    private void assertDevolveOAutoCommitEncontrado(boolean autoCommitInicial) throws SQLException {
+        PedidoRepositorio repo = new PedidoRepositorioJdbc(rastreada.conexao());
+        rastreada.real().setAutoCommit(autoCommitInicial);
+
+        repo.salvar(pedido("ana"));
+        assertEquals("depois de salvar com sucesso", autoCommitInicial, rastreada.real().getAutoCommit());
+
+        try {
+            repo.salvar(pedido("ana")); // id repetido
+            fail("o segundo salvar deveria falhar");
+        } catch (PersistenciaException esperado) {
+            assertEquals("depois de falhar ao salvar", autoCommitInicial, rastreada.real().getAutoCommit());
+        }
+    }
+
+    @Test
+    public void devolveAConexaoComAutoCommitLigadoSeAssimAEncontrou() throws SQLException {
+        assertDevolveOAutoCommitEncontrado(true);
+    }
+
+    @Test
+    public void devolveAConexaoComAutoCommitDesligadoSeAssimAEncontrou() throws SQLException {
+        assertDevolveOAutoCommitEncontrado(false);
+    }
 }
