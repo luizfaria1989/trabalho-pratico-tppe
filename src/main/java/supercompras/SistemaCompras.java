@@ -57,9 +57,29 @@ public class SistemaCompras {
         if (listas.containsKey(compradorId)) {
             throw new EntradaInvalidaException("Comprador já enviou lista nesta rodada");
         }
-        System.out.println("Recebendo lista de " + compradorId + " com itens " + itens);
-        ListaCompras.validar(itens);
-        listas.put(compradorId, itens);
+        Map<String, Integer> copia = copiarItens(itens);
+        ListaCompras.validar(copia);
+        System.out.println("Recebendo lista de " + compradorId + " com itens " + copia);
+        listas.put(compradorId, Collections.unmodifiableMap(copia));
+    }
+
+    private static Map<String, Integer> copiarItens(Map<String, Integer> itens) {
+        if (itens == null) {
+            throw new EntradaInvalidaException("Lista inválida");
+        }
+        Map<String, Integer> copia = new LinkedHashMap<>();
+        int lidos = 0;
+        try {
+            for (Map.Entry<String, Integer> item : itens.entrySet()) {
+                if (++lidos > 20) {
+                    throw new EntradaInvalidaException("Lista inválida");
+                }
+                copia.put(item.getKey(), item.getValue());
+            }
+        } catch (RuntimeException e) {
+            throw new EntradaInvalidaException("Lista inválida");
+        }
+        return copia;
     }
 
     // fecha a rodada: cota, compra e divide

@@ -226,7 +226,6 @@ public class CaracterizacaoFecharRodadaTest {
         ResultadoRodada r = s.fecharRodada();
 
         Pedido ana = r.getPedidos().get(0);
-        assertSame(itensDaAna, ana.getItens());
         ana.getValoresPorSku().put("XXX-9999", BigDecimal.ONE); // não lança
         r.getPedidos().clear();                                  // não lança
         assertEquals(0, r.getPedidos().size());

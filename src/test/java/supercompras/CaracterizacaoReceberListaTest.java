@@ -40,18 +40,6 @@ public class CaracterizacaoReceberListaTest {
     }
 
     @Test
-    public void legadoGuardaOMapaDoChamadorSemCopia() {
-        Map<String, Integer> itens = lista("LEI-0001", 2);
-        sistema.receberLista("ana", itens);
-
-        itens.put("LEI-0001", 7);
-        ResultadoRodada r = sistema.fecharRodada();
-
-        assertEquals(Integer.valueOf(7), mercado.lotesCotados.get(0).get("LEI-0001"));
-        assertEquals(new BigDecimal("7.00"), r.getPedidos().get(0).getSubtotal());
-    }
-
-    @Test
     public void legadoImprimeAEntradaBrutaNoSystemOut() {
         PrintStream original = System.out;
         ByteArrayOutputStream saida = new ByteArrayOutputStream();
