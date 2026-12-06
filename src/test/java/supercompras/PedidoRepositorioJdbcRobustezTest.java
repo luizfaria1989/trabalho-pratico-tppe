@@ -8,6 +8,7 @@ import static org.junit.Assert.fail;
 import java.math.BigDecimal;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -146,5 +147,61 @@ public class PedidoRepositorioJdbcRobustezTest {
     @Test
     public void devolveAConexaoComAutoCommitDesligadoSeAssimAEncontrou() throws SQLException {
         assertDevolveOAutoCommitEncontrado(false);
+    }
+
+    /** Salva esperando falha e devolve a PersistenciaException. */
+    private static PersistenciaException salvarEsperandoFalha(PedidoRepositorio repo, Pedido p) {
+        try {
+            repo.salvar(p);
+            throw new AssertionError("salvar deveria lançar PersistenciaException");
+        } catch (PersistenciaException e) {
+            return e;
+        }
+    }
+
+    /** Mensagens de todas as exceções suprimidas, na PersistenciaException ou na sua causa. */
+    private static List<String> suprimidas(PersistenciaException e) {
+        List<String> mensagens = new ArrayList<>();
+        for (Throwable t : e.getSuppressed()) {
+            mensagens.add(t.getMessage());
+        }
+        for (Throwable t : e.getCause().getSuppressed()) {
+            mensagens.add(t.getMessage());
+        }
+        return mensagens;
+    }
+
+    @Test
+    public void falhaNoRollbackNaoEscondeAFalhaOriginal() {
+        PedidoRepositorio repo = new PedidoRepositorioJdbc(rastreada.conexao());
+        rastreada.falhandoAoExecutar("pedido_item").falhandoNoRollback();
+
+        PersistenciaException e = salvarEsperandoFalha(repo, pedido("ana"));
+
+        assertEquals("a causa é a falha original", "falha simulada ao executar SQL", e.getCause().getMessage());
+        assertTrue("a falha do rollback fica como suprimida: " + suprimidas(e),
+                suprimidas(e).contains("falha simulada no rollback"));
+    }
+
+    @Test
+    public void falhaAoReligarOAutoCommitNaoEscondeAFalhaOriginal() {
+        PedidoRepositorio repo = new PedidoRepositorioJdbc(rastreada.conexao());
+        rastreada.falhandoAoExecutar("pedido_item").falhandoAoReligarAutoCommit();
+
+        PersistenciaException e = salvarEsperandoFalha(repo, pedido("ana"));
+
+        assertEquals("a causa é a falha original", "falha simulada ao executar SQL", e.getCause().getMessage());
+        assertTrue("a falha ao religar o autocommit fica como suprimida: " + suprimidas(e),
+                suprimidas(e).contains("falha simulada ao religar o autocommit"));
+    }
+
+    @Test
+    public void falhaAoReligarOAutoCommitDepoisDeGravarNaoEEngolida() {
+        PedidoRepositorio repo = new PedidoRepositorioJdbc(rastreada.conexao());
+        rastreada.falhandoAoReligarAutoCommit();
+
+        PersistenciaException e = salvarEsperandoFalha(repo, pedido("ana"));
+
+        assertEquals("falha simulada ao religar o autocommit", e.getCause().getMessage());
     }
 }
