@@ -55,4 +55,9 @@ public class ReceberListaTest {
         assertEquals("bia", r.getPedidos().get(0).getCompradorId());
         assertFalse(mercado.lotesCotados.get(0).containsKey("ARZ-0002"));
     }
+
+    @Test(expected = EntradaInvalidaException.class)
+    public void rn02_rejeitaMapaNulo() {
+        sistema.receberLista("ana", null);
+    }
 }
