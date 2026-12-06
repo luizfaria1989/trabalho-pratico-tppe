@@ -4,10 +4,13 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.fail;
 
+import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.ConcurrentModificationException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.junit.Test;
 
@@ -99,5 +102,70 @@ public class ReceberListaTest {
         sistema.receberLista("ana", lista("ARZ-0002", 3));
         ResultadoRodada r2 = sistema.fecharRodada();
         assertEquals(lista("ARZ-0002", 3), r2.getPedidos().get(0).getItens());
+    }
+
+    @Test
+    public void rn02_copiaDefensivaProtegeContraAlteracaoPosterior() {
+        Map<String, Integer> itens = lista("LEI-0001", 2);
+        sistema.receberLista("ana", itens);
+
+        itens.put("LEI-0001", 7);
+        itens.put("ARZ-0002", 9);
+        ResultadoRodada r = sistema.fecharRodada();
+
+        assertEquals(Integer.valueOf(2), mercado.lotesCotados.get(0).get("LEI-0001"));
+        assertFalse(mercado.lotesCotados.get(0).containsKey("ARZ-0002"));
+        assertEquals(lista("LEI-0001", 2), r.getPedidos().get(0).getItens());
+    }
+
+    @Test
+    public void rn02_garanteOQueFoiValidadoDianteDeMapaMaliciosoEHostil() {
+        Map<String, Integer> hostil = new AbstractMap<>() {
+            @Override
+            public Set<Entry<String, Integer>> entrySet() {
+                throw new ConcurrentModificationException("detalhe-interno");
+            }
+        };
+        try {
+            sistema.receberLista("ana", hostil);
+            fail("mapa que lanca RuntimeException deveria virar EntradaInvalidaException");
+        } catch (EntradaInvalidaException e) {
+            assertFalse(e.getMessage().contains("detalhe-interno"));
+        }
+
+        Map<String, Integer> malicioso = new AbstractMap<>() {
+            private int leituras = 0;
+
+            @Override
+            public int size() {
+                return 1;
+            }
+
+            @Override
+            public boolean isEmpty() {
+                return false;
+            }
+
+            @Override
+            public Set<Entry<String, Integer>> entrySet() {
+                leituras++;
+                return (leituras == 1 ? Map.of("LEI-0001", 2) : Map.of("LEI-0001", 9999)).entrySet();
+            }
+        };
+
+        sistema.receberLista("ana", malicioso);
+        ResultadoRodada r = sistema.fecharRodada();
+        assertEquals(lista("LEI-0001", 2), r.getPedidos().get(0).getItens());
+    }
+
+    @Test(expected = AssertionError.class)
+    public void rn02_propagaErrorDoMapaDeEntrada() {
+        Map<String, Integer> erroJvm = new AbstractMap<>() {
+            @Override
+            public Set<Entry<String, Integer>> entrySet() {
+                throw new AssertionError("erro grave na JVM");
+            }
+        };
+        sistema.receberLista("ana", erroJvm);
     }
 }
