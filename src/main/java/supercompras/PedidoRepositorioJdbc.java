@@ -1,6 +1,7 @@
 package supercompras;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -26,13 +27,22 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
 
     public void salvar(Pedido p) {
         try {
-            Statement s = conexao.createStatement();
-            s.executeUpdate("INSERT INTO pedido VALUES ('" + p.getId() + "', '" + p.getCompradorId() + "', '"
-                    + p.getMercado() + "', '" + p.getProtocolo() + "', " + p.getSubtotal() + ", " + p.getFrete()
-                    + ", " + p.getTotal() + ")");
+            PreparedStatement s = conexao.prepareStatement("INSERT INTO pedido VALUES (?, ?, ?, ?, ?, ?, ?)");
+            s.setString(1, p.getId());
+            s.setString(2, p.getCompradorId());
+            s.setString(3, p.getMercado());
+            s.setString(4, p.getProtocolo());
+            s.setBigDecimal(5, p.getSubtotal());
+            s.setBigDecimal(6, p.getFrete());
+            s.setBigDecimal(7, p.getTotal());
+            s.executeUpdate();
+            PreparedStatement si = conexao.prepareStatement("INSERT INTO pedido_item VALUES (?, ?, ?, ?)");
             for (Map.Entry<String, Integer> e : p.getItens().entrySet()) {
-                s.executeUpdate("INSERT INTO pedido_item VALUES ('" + p.getId() + "', '" + e.getKey() + "', "
-                        + e.getValue() + ", " + p.getValoresPorSku().get(e.getKey()) + ")");
+                si.setString(1, p.getId());
+                si.setString(2, e.getKey());
+                si.setInt(3, e.getValue());
+                si.setBigDecimal(4, p.getValoresPorSku().get(e.getKey()));
+                si.executeUpdate();
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -53,8 +63,9 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
                 p.setSubtotal(rs.getBigDecimal("subtotal"));
                 p.setFrete(rs.getBigDecimal("frete"));
                 p.setTotal(rs.getBigDecimal("total"));
-                Statement s2 = conexao.createStatement();
-                ResultSet ri = s2.executeQuery("SELECT * FROM pedido_item WHERE pedido_id = '" + p.getId() + "'");
+                PreparedStatement s2 = conexao.prepareStatement("SELECT * FROM pedido_item WHERE pedido_id = ?");
+                s2.setString(1, p.getId());
+                ResultSet ri = s2.executeQuery();
                 while (ri.next()) {
                     p.getItens().put(ri.getString("sku"), ri.getInt("quantidade"));
                     p.getValoresPorSku().put(ri.getString("sku"), ri.getBigDecimal("valor"));

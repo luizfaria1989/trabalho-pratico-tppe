@@ -88,14 +88,6 @@ public class CaracterizacaoPedidoRepositorioJdbcTest {
     }
 
     @Test
-    public void legadoMercadoComAspaNaoESalvo() {
-        // o SQL é montado por concatenação: a aspa fecha o literal e quebra o INSERT
-        repo.salvar(pedido("ana", "Mercado D'Ávila", "P-1"));
-
-        assertTrue(repo.buscarPorComprador("ana").isEmpty());
-    }
-
-    @Test
     public void legadoBuscaComInjecaoDevolvePedidosDeOutros() {
         repo.salvar(pedido("ana", "M", "P-1"));
         repo.salvar(pedido("bia", "M", "P-1"));
