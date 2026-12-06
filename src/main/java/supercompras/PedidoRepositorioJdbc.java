@@ -55,30 +55,40 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
             return r;
         }
         try {
-            Statement s = conexao.createStatement();
-            ResultSet rs = s.executeQuery("SELECT * FROM pedido WHERE comprador_id = '" + compradorId + "'");
+            PreparedStatement s = conexao.prepareStatement("SELECT * FROM pedido WHERE comprador_id = ?");
+            s.setString(1, compradorId);
+            ResultSet rs = s.executeQuery();
             while (rs.next()) {
-                Pedido p = new Pedido();
-                p.setId(rs.getString("id"));
-                p.setCompradorId(rs.getString("comprador_id"));
-                p.setMercado(rs.getString("mercado"));
-                p.setProtocolo(rs.getString("protocolo"));
-                p.setSubtotal(rs.getBigDecimal("subtotal"));
-                p.setFrete(rs.getBigDecimal("frete"));
-                p.setTotal(rs.getBigDecimal("total"));
-                PreparedStatement s2 = conexao.prepareStatement("SELECT * FROM pedido_item WHERE pedido_id = ?");
-                s2.setString(1, p.getId());
-                ResultSet ri = s2.executeQuery();
-                while (ri.next()) {
-                    p.getItens().put(ri.getString("sku"), ri.getInt("quantidade"));
-                    p.getValoresPorSku().put(ri.getString("sku"), ri.getBigDecimal("valor"));
-                }
+                Pedido p = lerPedido(rs);
+                lerItens(p);
                 r.add(p);
             }
         } catch (SQLException e) {
             e.printStackTrace();
         }
         return r;
+    }
+
+    private static Pedido lerPedido(ResultSet rs) throws SQLException {
+        Pedido p = new Pedido();
+        p.setId(rs.getString("id"));
+        p.setCompradorId(rs.getString("comprador_id"));
+        p.setMercado(rs.getString("mercado"));
+        p.setProtocolo(rs.getString("protocolo"));
+        p.setSubtotal(rs.getBigDecimal("subtotal"));
+        p.setFrete(rs.getBigDecimal("frete"));
+        p.setTotal(rs.getBigDecimal("total"));
+        return p;
+    }
+
+    private void lerItens(Pedido p) throws SQLException {
+        PreparedStatement s = conexao.prepareStatement("SELECT * FROM pedido_item WHERE pedido_id = ?");
+        s.setString(1, p.getId());
+        ResultSet ri = s.executeQuery();
+        while (ri.next()) {
+            p.getItens().put(ri.getString("sku"), ri.getInt("quantidade"));
+            p.getValoresPorSku().put(ri.getString("sku"), ri.getBigDecimal("valor"));
+        }
     }
 
     /** Barricada da RN-11: só o formato da RN-01 chega ao banco. */
