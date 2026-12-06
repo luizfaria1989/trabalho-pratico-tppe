@@ -74,7 +74,7 @@ Os testes de caracterização que afirmavam os defeitos corrigidos foram atualiz
 | RN-11 (banco) | `PedidoRepositorioJdbcTest`: `rn11GravaELeOMercadoEOProtocoloLiteralmente`, `rn11BuscaComInjecaoNaoDevolvePedidosDeOutros`, `rn11BuscaComIdForaDoFormatoDevolveListaVazia`, `rn11BuscaNaoAlteraOBanco`, `rn11BuscaDevolveSoOsPedidosDoComprador`, `rn11GravaNomesLongosEValoresAltosSemCortar` | `a97b974`, `bb43157`, `28057e7` | `a2640e7`, `88d91bc`, `76b4228` | `c2bc4f1` (antes: `a63e1cf`) |
 | RN-12 | | | | |
 
-Ao final desta entrega, a suíte completa roda `OK (112 tests)` com `./build.sh && ./test.sh`.
+Ao final desta entrega, a suíte completa roda `OK (129 tests)` com `./build.sh && ./test.sh`.
 
 **Testes de caracterização removidos ou alterados pela RN-10.** Todos em commits `test:`, nunca em `refactor:`:
 
