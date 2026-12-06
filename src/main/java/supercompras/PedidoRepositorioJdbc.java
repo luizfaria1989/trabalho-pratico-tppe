@@ -23,7 +23,7 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
             s.execute("CREATE TABLE IF NOT EXISTS pedido_item (pedido_id VARCHAR, sku VARCHAR, "
                     + "quantidade INT, valor DECIMAL(1000,2))");
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new PersistenciaException("falha ao criar o esquema de pedidos", e);
         }
     }
 
@@ -47,7 +47,7 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
                 si.executeUpdate();
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new PersistenciaException("falha ao salvar o pedido", e);
         }
     }
 
@@ -64,7 +64,7 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
                 r.add(lerPedido(rs));
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new PersistenciaException("falha ao buscar pedidos", e);
         }
         return r;
     }
