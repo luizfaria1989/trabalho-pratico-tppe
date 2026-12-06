@@ -110,4 +110,15 @@ public class PedidoRepositorioJdbcRobustezTest {
 
         assertFalhaSqlViraPersistencia("construtor", () -> new PedidoRepositorioJdbc(rastreada.conexao()));
     }
+
+    @Test
+    public void falhaAoGravarOsItensDesfazOPedidoInteiro() {
+        PedidoRepositorio repo = new PedidoRepositorioJdbc(rastreada.conexao());
+        rastreada.falhandoAoExecutar("pedido_item"); // o cabeçalho grava, os itens não
+
+        assertFalhaSqlViraPersistencia("salvar", () -> repo.salvar(pedido("ana")));
+
+        rastreada.semFalhasAoExecutar();
+        assertEquals("pedido sem itens não pode ficar no banco", List.of(), repo.buscarPorComprador("ana"));
+    }
 }
