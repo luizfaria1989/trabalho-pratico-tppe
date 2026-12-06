@@ -61,9 +61,7 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
             s.setString(1, compradorId);
             ResultSet rs = s.executeQuery();
             while (rs.next()) {
-                Pedido p = lerPedido(rs);
-                lerItens(p);
-                r.add(p);
+                r.add(lerPedido(rs));
             }
         } catch (SQLException e) {
             e.printStackTrace();
@@ -71,30 +69,23 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
         return r;
     }
 
-    private static Pedido lerPedido(ResultSet rs) throws SQLException {
-        Pedido p = new Pedido();
-        p.setId(rs.getString("id"));
-        p.setCompradorId(rs.getString("comprador_id"));
-        p.setMercado(rs.getString("mercado"));
-        p.setProtocolo(rs.getString("protocolo"));
-        p.setSubtotal(rs.getBigDecimal("subtotal"));
-        p.setFrete(rs.getBigDecimal("frete"));
-        p.setTotal(rs.getBigDecimal("total"));
-        return p;
-    }
-
-    private void lerItens(Pedido p) throws SQLException {
-        PreparedStatement s = conexao.prepareStatement("SELECT * FROM pedido_item WHERE pedido_id = ?");
-        s.setString(1, p.getId());
-        ResultSet ri = s.executeQuery();
+    private Pedido lerPedido(ResultSet rs) throws SQLException {
         Map<String, Integer> itens = new HashMap<>();
         Map<String, BigDecimal> valores = new HashMap<>();
+        lerItens(rs.getString("id"), itens, valores);
+        return new Pedido(rs.getString("protocolo"), rs.getString("comprador_id"), rs.getString("mercado"),
+                itens, valores, rs.getBigDecimal("frete"));
+    }
+
+    private void lerItens(String pedidoId, Map<String, Integer> itens, Map<String, BigDecimal> valores)
+            throws SQLException {
+        PreparedStatement s = conexao.prepareStatement("SELECT * FROM pedido_item WHERE pedido_id = ?");
+        s.setString(1, pedidoId);
+        ResultSet ri = s.executeQuery();
         while (ri.next()) {
             itens.put(ri.getString("sku"), ri.getInt("quantidade"));
             valores.put(ri.getString("sku"), ri.getBigDecimal("valor"));
         }
-        p.setItens(itens);
-        p.setValoresPorSku(valores);
     }
 
     /** Barricada da RN-11: só o formato da RN-01 chega ao banco. */

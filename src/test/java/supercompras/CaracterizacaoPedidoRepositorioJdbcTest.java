@@ -45,17 +45,9 @@ public class CaracterizacaoPedidoRepositorioJdbcTest {
     }
 
     static Pedido pedido(String comprador, String mercado, String protocolo) {
-        Pedido p = new Pedido();
-        p.setId(protocolo + "-" + comprador);
-        p.setCompradorId(comprador);
-        p.setMercado(mercado);
-        p.setProtocolo(protocolo);
-        p.setItens(Map.of("ARROZ-5KG", 2));
-        p.setValoresPorSku(Map.of("ARROZ-5KG", new BigDecimal("20.00")));
-        p.setSubtotal(new BigDecimal("20.00"));
-        p.setFrete(new BigDecimal("5.00"));
-        p.setTotal(new BigDecimal("25.00"));
-        return p;
+        // subtotal 20.00 e total 25.00 são calculados pelo próprio Pedido
+        return new Pedido(protocolo, comprador, mercado, Map.of("ARROZ-5KG", 2),
+                Map.of("ARROZ-5KG", new BigDecimal("20.00")), new BigDecimal("5.00"));
     }
 
     @Test

@@ -262,16 +262,8 @@ public class SistemaCompras {
             Map<String, BigDecimal> precosDoVencedor, BigDecimal freteLote) {
         Fracionador.Fracionamento f = Fracionador.calcular(lote, precosDoVencedor, listasDaRodada, freteLote);
         for (String c : new TreeMap<>(listasDaRodada).keySet()) {
-            Pedido p = new Pedido();
-            p.setId(protocolo + "-" + c);
-            p.setCompradorId(c);
-            p.setMercado(r.mercadoVencedor);
-            p.setProtocolo(protocolo);
-            p.setItens(listasDaRodada.get(c));
-            p.setValoresPorSku(f.valoresPorComprador().get(c));
-            p.setSubtotal(f.subtotais().get(c));
-            p.setFrete(f.fretes().get(c));
-            p.setTotal(f.subtotais().get(c).add(f.fretes().get(c)));
+            Pedido p = new Pedido(protocolo, c, r.mercadoVencedor, listasDaRodada.get(c),
+                    f.valoresPorComprador().get(c), f.fretes().get(c));
             r.pedidos.add(p);
         }
         salvarTodos(r.pedidos, protocolo, r.mercadoVencedor);
