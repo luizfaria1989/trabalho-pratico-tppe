@@ -16,8 +16,7 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
 
     public PedidoRepositorioJdbc(Connection conexao) {
         this.conexao = conexao;
-        try {
-            Statement s = conexao.createStatement();
+        try (Statement s = conexao.createStatement()) {
             s.execute("CREATE TABLE IF NOT EXISTS pedido (id VARCHAR PRIMARY KEY, comprador_id VARCHAR, "
                     + "mercado VARCHAR, protocolo VARCHAR, subtotal DECIMAL(1000,2), frete DECIMAL(1000,2), total DECIMAL(1000,2))");
             s.execute("CREATE TABLE IF NOT EXISTS pedido_item (pedido_id VARCHAR, sku VARCHAR, "
@@ -38,22 +37,23 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
         boolean confirmado = false;
         try {
             conexao.setAutoCommit(false);
-            PreparedStatement s = conexao.prepareStatement("INSERT INTO pedido VALUES (?, ?, ?, ?, ?, ?, ?)");
-            s.setString(1, p.getId());
-            s.setString(2, p.getCompradorId());
-            s.setString(3, p.getMercado());
-            s.setString(4, p.getProtocolo());
-            s.setBigDecimal(5, p.getSubtotal());
-            s.setBigDecimal(6, p.getFrete());
-            s.setBigDecimal(7, p.getTotal());
-            s.executeUpdate();
-            PreparedStatement si = conexao.prepareStatement("INSERT INTO pedido_item VALUES (?, ?, ?, ?)");
-            for (Map.Entry<String, Integer> e : p.getItens().entrySet()) {
-                si.setString(1, p.getId());
-                si.setString(2, e.getKey());
-                si.setInt(3, e.getValue());
-                si.setBigDecimal(4, p.getValoresPorSku().get(e.getKey()));
-                si.executeUpdate();
+            try (PreparedStatement s = conexao.prepareStatement("INSERT INTO pedido VALUES (?, ?, ?, ?, ?, ?, ?)");
+                    PreparedStatement si = conexao.prepareStatement("INSERT INTO pedido_item VALUES (?, ?, ?, ?)")) {
+                s.setString(1, p.getId());
+                s.setString(2, p.getCompradorId());
+                s.setString(3, p.getMercado());
+                s.setString(4, p.getProtocolo());
+                s.setBigDecimal(5, p.getSubtotal());
+                s.setBigDecimal(6, p.getFrete());
+                s.setBigDecimal(7, p.getTotal());
+                s.executeUpdate();
+                for (Map.Entry<String, Integer> e : p.getItens().entrySet()) {
+                    si.setString(1, p.getId());
+                    si.setString(2, e.getKey());
+                    si.setInt(3, e.getValue());
+                    si.setBigDecimal(4, p.getValoresPorSku().get(e.getKey()));
+                    si.executeUpdate();
+                }
             }
             conexao.commit();
             confirmado = true;
@@ -92,12 +92,12 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
         if (!identificadorValido(compradorId)) {
             return r;
         }
-        try {
-            PreparedStatement s = conexao.prepareStatement("SELECT * FROM pedido WHERE comprador_id = ?");
+        try (PreparedStatement s = conexao.prepareStatement("SELECT * FROM pedido WHERE comprador_id = ?")) {
             s.setString(1, compradorId);
-            ResultSet rs = s.executeQuery();
-            while (rs.next()) {
-                r.add(lerPedido(rs));
+            try (ResultSet rs = s.executeQuery()) {
+                while (rs.next()) {
+                    r.add(lerPedido(rs));
+                }
             }
         } catch (SQLException e) {
             throw new PersistenciaException("falha ao buscar pedidos", e);
@@ -115,12 +115,14 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
 
     private void lerItens(String pedidoId, Map<String, Integer> itens, Map<String, BigDecimal> valores)
             throws SQLException {
-        PreparedStatement s = conexao.prepareStatement("SELECT * FROM pedido_item WHERE pedido_id = ?");
-        s.setString(1, pedidoId);
-        ResultSet ri = s.executeQuery();
-        while (ri.next()) {
-            itens.put(ri.getString("sku"), ri.getInt("quantidade"));
-            valores.put(ri.getString("sku"), ri.getBigDecimal("valor"));
+        try (PreparedStatement s = conexao.prepareStatement("SELECT * FROM pedido_item WHERE pedido_id = ?")) {
+            s.setString(1, pedidoId);
+            try (ResultSet ri = s.executeQuery()) {
+                while (ri.next()) {
+                    itens.put(ri.getString("sku"), ri.getInt("quantidade"));
+                    valores.put(ri.getString("sku"), ri.getBigDecimal("valor"));
+                }
+            }
         }
     }
 
