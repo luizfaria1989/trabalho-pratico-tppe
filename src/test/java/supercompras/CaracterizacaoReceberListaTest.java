@@ -1,12 +1,9 @@
 package supercompras;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -40,7 +37,7 @@ public class CaracterizacaoReceberListaTest {
     }
 
     @Test
-    public void legadoImprimeAEntradaBrutaNoSystemOut() {
+    public void naoImprimeAEntradaBrutaNoSystemOut() {
         PrintStream original = System.out;
         ByteArrayOutputStream saida = new ByteArrayOutputStream();
         System.setOut(new PrintStream(saida, true));
@@ -50,6 +47,6 @@ public class CaracterizacaoReceberListaTest {
             System.setOut(original);
         }
 
-        assertTrue(saida.toString().contains("Recebendo lista de ana com itens {LEI-0001=2}"));
+        assertEquals("", saida.toString());
     }
 }

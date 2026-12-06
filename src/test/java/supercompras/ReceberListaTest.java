@@ -2,6 +2,7 @@ package supercompras;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import java.util.AbstractMap;
@@ -11,6 +12,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
 import org.junit.Test;
 
@@ -167,5 +172,48 @@ public class ReceberListaTest {
             }
         };
         sistema.receberLista("ana", erroJvm);
+    }
+
+    @Test
+    public void rn02_rejeicaoRegistraLogWarningEmUmaLinhaSemEntradaBruta() {
+        List<LogRecord> registros = new ArrayList<>();
+        Logger raiz = Logger.getLogger("");
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                registros.add(record);
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        raiz.addHandler(handler);
+        try {
+            try {
+                sistema.receberLista("Atacante\nFalso", lista("LEI-0001", 1));
+                fail("identificador invalido deveria falhar");
+            } catch (EntradaInvalidaException esperado) {
+            }
+            try {
+                sistema.receberLista("ana", lista("SKU-ATAQUE\nFALSO", 1));
+                fail("sku invalido deveria falhar");
+            } catch (EntradaInvalidaException esperado) {
+            }
+
+            assertEquals(2, registros.size());
+            for (LogRecord r : registros) {
+                assertTrue(r.getLevel().intValue() >= Level.WARNING.intValue());
+                String msg = r.getMessage();
+                assertFalse(msg.contains("\n") || msg.contains("\r"));
+                assertFalse(msg.contains("Atacante") || msg.contains("SKU-ATAQUE"));
+            }
+        } finally {
+            raiz.removeHandler(handler);
+        }
     }
 }
