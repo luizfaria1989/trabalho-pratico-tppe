@@ -82,7 +82,7 @@ public class CotacaoMercadoTest {
         org.junit.Assert.assertTrue("Lote deve ser imutavel em cotarPrecosUnitarios", lancouUnsupported[0]);
         org.junit.Assert.assertTrue("Lote deve ser imutavel em frete", lancouUnsupported[1]);
         org.junit.Assert.assertTrue("Lote deve ser imutavel em comprar", lancouUnsupported[2]);
-        assertEquals(0, new BigDecimal("35.00").compareTo(resultado.totalLote));
+        assertEquals(0, new BigDecimal("35.00").compareTo(resultado.getTotalLote()));
     }
 
     @Test
@@ -155,7 +155,7 @@ public class CotacaoMercadoTest {
         ResultadoRodada resultado = sistema.fecharRodada();
 
         assertEquals(List.of("precoCompra:5.00"), eventos);
-        assertEquals(0, new BigDecimal("5.00").compareTo(resultado.totalLote));
+        assertEquals(0, new BigDecimal("5.00").compareTo(resultado.getTotalLote()));
     }
 
     @Test

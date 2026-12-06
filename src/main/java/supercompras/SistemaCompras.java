@@ -114,15 +114,11 @@ public class SistemaCompras {
         listas.clear();
         Map<String, BigDecimal> precosDoVencedor = compra.cotacao().precos();
         String protocolo = compra.protocolo();
-        ResultadoRodada r = new ResultadoRodada();
-        r.mercadoVencedor = compra.cotacao().nome();
-        r.protocolo = protocolo;
+        String mercadoVencedor = compra.cotacao().nome();
         BigDecimal freteLote = compra.cotacao().frete();
         // divide entre os compradores
-        BigDecimal totalLote = fracionarESalvar(r, lote, listasDaRodada, protocolo,
+        return fracionarESalvar(mercadoVencedor, lote, listasDaRodada, protocolo,
                 precosDoVencedor, freteLote);
-        r.totalLote = totalLote;
-        return r;
     }
 
     private Map<String, Integer> agruparLote() {
@@ -257,25 +253,17 @@ public class SistemaCompras {
         throw new CompraNaoRealizadaException("nenhum mercado aceitou a compra do lote");
     }
 
-    private BigDecimal fracionarESalvar(ResultadoRodada r,
+    private ResultadoRodada fracionarESalvar(String mercadoVencedor,
             Map<String, Integer> lote, Map<String, Map<String, Integer>> listasDaRodada, String protocolo,
             Map<String, BigDecimal> precosDoVencedor, BigDecimal freteLote) {
         Fracionador.Fracionamento f = Fracionador.calcular(lote, precosDoVencedor, listasDaRodada, freteLote);
+        List<Pedido> pedidos = new ArrayList<>();
         for (String c : new TreeMap<>(listasDaRodada).keySet()) {
-            Pedido p = new Pedido();
-            p.setId(protocolo + "-" + c);
-            p.setCompradorId(c);
-            p.setMercado(r.mercadoVencedor);
-            p.setProtocolo(protocolo);
-            p.setItens(listasDaRodada.get(c));
-            p.setValoresPorSku(f.valoresPorComprador().get(c));
-            p.setSubtotal(f.subtotais().get(c));
-            p.setFrete(f.fretes().get(c));
-            p.setTotal(f.subtotais().get(c).add(f.fretes().get(c)));
-            r.pedidos.add(p);
+            pedidos.add(new Pedido(protocolo, c, mercadoVencedor, listasDaRodada.get(c),
+                    f.valoresPorComprador().get(c), f.fretes().get(c)));
         }
-        salvarTodos(r.pedidos, protocolo, r.mercadoVencedor);
-        return f.totalLote();
+        salvarTodos(pedidos, protocolo, mercadoVencedor);
+        return new ResultadoRodada(mercadoVencedor, protocolo, f.totalLote(), pedidos);
     }
 
     /**

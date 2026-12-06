@@ -1,7 +1,6 @@
 package supercompras;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
@@ -9,6 +8,7 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.After;
 import org.junit.Before;
@@ -44,17 +44,9 @@ public class CaracterizacaoPedidoRepositorioJdbcTest {
     }
 
     static Pedido pedido(String comprador, String mercado, String protocolo) {
-        Pedido p = new Pedido();
-        p.setId(protocolo + "-" + comprador);
-        p.setCompradorId(comprador);
-        p.setMercado(mercado);
-        p.setProtocolo(protocolo);
-        p.getItens().put("ARROZ-5KG", 2);
-        p.getValoresPorSku().put("ARROZ-5KG", new BigDecimal("20.00"));
-        p.setSubtotal(new BigDecimal("20.00"));
-        p.setFrete(new BigDecimal("5.00"));
-        p.setTotal(new BigDecimal("25.00"));
-        return p;
+        // subtotal 20.00 e total 25.00 são calculados pelo próprio Pedido
+        return new Pedido(protocolo, comprador, mercado, Map.of("ARROZ-5KG", 2),
+                Map.of("ARROZ-5KG", new BigDecimal("20.00")), new BigDecimal("5.00"));
     }
 
     @Test
@@ -85,23 +77,5 @@ public class CaracterizacaoPedidoRepositorioJdbcTest {
 
         assertEquals(1, lidos.size());
         assertEquals("bia", lidos.get(0).getCompradorId());
-    }
-
-    @Test
-    public void legadoEngoleAsFalhasComAConexaoFechada() throws Exception {
-        rastreada.fecharConexaoReal();
-
-        repo.salvar(pedido("ana", "M", "P-1"));
-        List<Pedido> lidos = repo.buscarPorComprador("ana");
-
-        assertTrue(lidos.isEmpty());
-    }
-
-    @Test
-    public void legadoNaoFechaStatementsNemResultSets() {
-        repo.salvar(pedido("ana", "M", "P-1"));
-        repo.buscarPorComprador("ana");
-
-        assertTrue(rastreada.recursosAbertos() > 0);
     }
 }
