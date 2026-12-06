@@ -9,6 +9,7 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.After;
 import org.junit.Before;
@@ -49,8 +50,8 @@ public class CaracterizacaoPedidoRepositorioJdbcTest {
         p.setCompradorId(comprador);
         p.setMercado(mercado);
         p.setProtocolo(protocolo);
-        p.getItens().put("ARROZ-5KG", 2);
-        p.getValoresPorSku().put("ARROZ-5KG", new BigDecimal("20.00"));
+        p.setItens(Map.of("ARROZ-5KG", 2));
+        p.setValoresPorSku(Map.of("ARROZ-5KG", new BigDecimal("20.00")));
         p.setSubtotal(new BigDecimal("20.00"));
         p.setFrete(new BigDecimal("5.00"));
         p.setTotal(new BigDecimal("25.00"));
