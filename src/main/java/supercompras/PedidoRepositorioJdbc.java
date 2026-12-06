@@ -29,22 +29,29 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
 
     public void salvar(Pedido p) {
         try {
-            PreparedStatement s = conexao.prepareStatement("INSERT INTO pedido VALUES (?, ?, ?, ?, ?, ?, ?)");
-            s.setString(1, p.getId());
-            s.setString(2, p.getCompradorId());
-            s.setString(3, p.getMercado());
-            s.setString(4, p.getProtocolo());
-            s.setBigDecimal(5, p.getSubtotal());
-            s.setBigDecimal(6, p.getFrete());
-            s.setBigDecimal(7, p.getTotal());
-            s.executeUpdate();
-            PreparedStatement si = conexao.prepareStatement("INSERT INTO pedido_item VALUES (?, ?, ?, ?)");
-            for (Map.Entry<String, Integer> e : p.getItens().entrySet()) {
-                si.setString(1, p.getId());
-                si.setString(2, e.getKey());
-                si.setInt(3, e.getValue());
-                si.setBigDecimal(4, p.getValoresPorSku().get(e.getKey()));
-                si.executeUpdate();
+            conexao.setAutoCommit(false);
+            try {
+                PreparedStatement s = conexao.prepareStatement("INSERT INTO pedido VALUES (?, ?, ?, ?, ?, ?, ?)");
+                s.setString(1, p.getId());
+                s.setString(2, p.getCompradorId());
+                s.setString(3, p.getMercado());
+                s.setString(4, p.getProtocolo());
+                s.setBigDecimal(5, p.getSubtotal());
+                s.setBigDecimal(6, p.getFrete());
+                s.setBigDecimal(7, p.getTotal());
+                s.executeUpdate();
+                PreparedStatement si = conexao.prepareStatement("INSERT INTO pedido_item VALUES (?, ?, ?, ?)");
+                for (Map.Entry<String, Integer> e : p.getItens().entrySet()) {
+                    si.setString(1, p.getId());
+                    si.setString(2, e.getKey());
+                    si.setInt(3, e.getValue());
+                    si.setBigDecimal(4, p.getValoresPorSku().get(e.getKey()));
+                    si.executeUpdate();
+                }
+                conexao.commit();
+            } catch (SQLException e) {
+                conexao.rollback();
+                throw e;
             }
         } catch (SQLException e) {
             throw new PersistenciaException("falha ao salvar o pedido", e);
