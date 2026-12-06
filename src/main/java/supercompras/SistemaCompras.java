@@ -109,17 +109,19 @@ public class SistemaCompras {
         }
         // compra, tentando da cotação mais barata para a mais cara
         Compra compra = comprarComFailOver(cotacoes, lote);
-        Mercado vencedor = compra.cotacao().mercado();
+        // RN-10: com a compra confirmada a rodada se encerra, mesmo que a persistência falhe depois
+        Map<String, Map<String, Integer>> listasDaRodada = new LinkedHashMap<>(listas);
+        listas.clear();
         Map<String, BigDecimal> precosDoVencedor = compra.cotacao().precos();
         String protocolo = compra.protocolo();
         ResultadoRodada r = new ResultadoRodada();
-        r.mercadoVencedor = vencedor.nome();
+        r.mercadoVencedor = compra.cotacao().nome();
         r.protocolo = protocolo;
         BigDecimal freteLote = compra.cotacao().frete();
         // divide entre os compradores
-        BigDecimal totalLote = fracionarESalvar(r, vencedor, lote, protocolo, precosDoVencedor, freteLote);
+        BigDecimal totalLote = fracionarESalvar(r, lote, listasDaRodada, protocolo,
+                precosDoVencedor, freteLote);
         r.totalLote = totalLote;
-        listas.clear();
         return r;
     }
 
@@ -134,8 +136,14 @@ public class SistemaCompras {
         return Collections.unmodifiableMap(lote);
     }
 
-    /** Uma cotação de um mercado. A RN-08 percorre todas, da menor para a maior. */
-    private record Cotacao(Mercado mercado, Map<String, BigDecimal> precos, BigDecimal frete, BigDecimal total) {
+    /**
+     * Uma cotação de um mercado. A RN-08 percorre todas, da menor para a maior.
+     *
+     * <p>{@code nome} é o nome lido uma única vez, na cotação: o mercado é externo e não
+     * confiável, então nunca é consultado de novo (ele poderia responder outro nome).
+     */
+    private record Cotacao(Mercado mercado, String nome, Map<String, BigDecimal> precos,
+            BigDecimal frete, BigDecimal total) {
     }
 
     /** RN-05: arredonda para 2 casas com HALF_EVEN, linha a linha. */
@@ -161,7 +169,7 @@ public class SistemaCompras {
             cotarMercado(m, lote).ifPresent(cotacoes::add);
         }
         cotacoes.sort(Comparator.comparing(Cotacao::total)
-                .thenComparing(c -> c.mercado().nome()));
+                .thenComparing(Cotacao::nome));
         return cotacoes;
     }
 
@@ -190,7 +198,7 @@ public class SistemaCompras {
                 return Optional.empty();
             }
             BigDecimal total = totalDosItens(copia, lote).add(arredondar(frete));
-            return Optional.of(new Cotacao(m, copia, frete, total));
+            return Optional.of(new Cotacao(m, nome, copia, frete, total));
         } catch (MercadoIndisponivelException | RuntimeException e) {
             registrarDesqualificacao(nome, sanitizarLog(e.getClass().getSimpleName()));
             return Optional.empty();
@@ -249,24 +257,54 @@ public class SistemaCompras {
         throw new CompraNaoRealizadaException("nenhum mercado aceitou a compra do lote");
     }
 
-    private BigDecimal fracionarESalvar(ResultadoRodada r, Mercado vencedor,
-            Map<String, Integer> lote, String protocolo,
+    private BigDecimal fracionarESalvar(ResultadoRodada r,
+            Map<String, Integer> lote, Map<String, Map<String, Integer>> listasDaRodada, String protocolo,
             Map<String, BigDecimal> precosDoVencedor, BigDecimal freteLote) {
-        Fracionador.Fracionamento f = Fracionador.calcular(lote, precosDoVencedor, listas, freteLote);
-        for (String c : new TreeMap<>(listas).keySet()) {
+        Fracionador.Fracionamento f = Fracionador.calcular(lote, precosDoVencedor, listasDaRodada, freteLote);
+        for (String c : new TreeMap<>(listasDaRodada).keySet()) {
             Pedido p = new Pedido();
             p.setId(protocolo + "-" + c);
             p.setCompradorId(c);
-            p.setMercado(vencedor.nome());
+            p.setMercado(r.mercadoVencedor);
             p.setProtocolo(protocolo);
-            p.setItens(listas.get(c));
+            p.setItens(listasDaRodada.get(c));
             p.setValoresPorSku(f.valoresPorComprador().get(c));
             p.setSubtotal(f.subtotais().get(c));
             p.setFrete(f.fretes().get(c));
             p.setTotal(f.subtotais().get(c).add(f.fretes().get(c)));
             r.pedidos.add(p);
-            repo.salvar(p);
         }
+        salvarTodos(r.pedidos, protocolo, r.mercadoVencedor);
         return f.totalLote();
+    }
+
+    /**
+     * RN-10: entrega os pedidos ao repositório um a um, na ordem recebida. A falha de um
+     * pedido não impede o salvamento dos demais; ao final, se algum falhou, lança
+     * {@link PersistenciaException} com protocolo e mercado da compra já confirmada, a
+     * primeira falha como causa e as demais como suprimidas. {@link Error} propaga.
+     */
+    private void salvarTodos(List<Pedido> pedidos, String protocolo, String mercado) {
+        List<RuntimeException> falhas = new ArrayList<>();
+        for (Pedido p : pedidos) {
+            try {
+                repo.salvar(p);
+            } catch (RuntimeException e) {
+                falhas.add(e);
+            }
+        }
+        if (falhas.isEmpty()) {
+            return;
+        }
+        PersistenciaException erro = new PersistenciaException(
+                "compra confirmada, mas houve falha ao salvar pedidos; protocolo "
+                + protocolo + ", mercado " + mercado, falhas.get(0));
+        for (RuntimeException outra : falhas.subList(1, falhas.size())) {
+            erro.addSuppressed(outra);
+        }
+        // RN-11: protocolo e nome vêm do mercado; no log, nunca permitir quebra de linha
+        LOGGER.warning("Falha ao salvar " + falhas.size() + " pedido(s) de compra confirmada; protocolo "
+                + sanitizarLog(protocolo) + ", mercado " + sanitizarLog(mercado));
+        throw erro;
     }
 }

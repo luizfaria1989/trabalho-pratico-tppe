@@ -101,8 +101,9 @@ public class CaracterizacaoFecharRodadaTest {
 
         s.fecharRodada();
 
+        // o nome do mercado é lido uma única vez, na cotação
         assertEquals(List.of("nome:M", "cotar:M", "frete:M", "comprar:M",
-                "nome:M", "nome:M", "salvar:ana", "nome:M", "salvar:bia"), eventos);
+                "salvar:ana", "salvar:bia"), eventos);
     }
 
     @Test
@@ -115,25 +116,7 @@ public class CaracterizacaoFecharRodadaTest {
         s.fecharRodada();
 
         assertEquals(List.of("nome:Fora", "cotar:Fora", "nome:Ok", "cotar:Ok", "frete:Ok",
-                "comprar:Ok", "nome:Ok", "nome:Ok", "salvar:ana"), eventos);
-    }
-
-    @Test
-    public void legadoSalvaCadaPedidoAntesDeMontarOProximo() {
-        repo.falhandoNoSalvar(1, new PersistenciaException("banco caiu", null));
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 1));
-        s.receberLista("bia", lista("LEI-0001", 1));
-
-        try {
-            s.fecharRodada();
-            fail("a falha do repositório deveria propagar");
-        } catch (PersistenciaException esperado) {
-            // o pedido de bia nem chegou a ser montado
-        }
-        assertEquals(List.of("nome:M", "cotar:M", "frete:M", "comprar:M",
-                "nome:M", "nome:M", "salvar:ana"), eventos);
+                "comprar:Ok", "salvar:ana"), eventos);
     }
 
     // ---------------------------------------------------------------- divisão e valores
@@ -260,26 +243,5 @@ public class CaracterizacaoFecharRodadaTest {
             // as listas foram consumidas pela rodada anterior
         }
         assertEquals(1, m.chamadasComprar);
-    }
-
-    @Test
-    public void legadoCompraDeNovoSeOSalvamentoFalhou() {
-        repo.falhandoNoSalvar(2, new PersistenciaException("banco caiu", null));
-        MercadoFalso m = mercado("M").comPreco("LEI-0001", "1.00");
-        SistemaCompras s = sistema(m);
-        s.receberLista("ana", lista("LEI-0001", 1));
-        s.receberLista("bia", lista("LEI-0001", 1));
-        try {
-            s.fecharRodada();
-            fail("a falha do repositório deveria propagar");
-        } catch (PersistenciaException esperado) {
-            // as listas não foram consumidas
-        }
-
-        ResultadoRodada segunda = s.fecharRodada();
-
-        assertEquals(2, m.chamadasComprar);
-        assertEquals(2, segunda.getPedidos().size());
-        assertEquals(3, repo.salvos.size()); // ana duas vezes + bia
     }
 }
