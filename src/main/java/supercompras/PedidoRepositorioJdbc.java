@@ -29,6 +29,7 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
 
     public void salvar(Pedido p) {
         try {
+            boolean autoCommitOriginal = conexao.getAutoCommit();
             conexao.setAutoCommit(false);
             try {
                 PreparedStatement s = conexao.prepareStatement("INSERT INTO pedido VALUES (?, ?, ?, ?, ?, ?, ?)");
@@ -52,6 +53,8 @@ public class PedidoRepositorioJdbc implements PedidoRepositorio {
             } catch (SQLException e) {
                 conexao.rollback();
                 throw e;
+            } finally {
+                conexao.setAutoCommit(autoCommitOriginal);
             }
         } catch (SQLException e) {
             throw new PersistenciaException("falha ao salvar o pedido", e);
