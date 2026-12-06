@@ -16,6 +16,9 @@ public class SistemaCompras {
     private final Map<String, Map<String, Integer>> listas = new LinkedHashMap<>();
     static int contador = 0;
 
+    /** RN-02: limite máximo de itens permitidos em uma lista de compras. */
+    private static final int MAX_ITENS_POR_LISTA = 20;
+
     /** RN-05: todo valor monetário vale com 2 casas decimais. */
     private static final int CASAS = 2;
 
@@ -54,17 +57,21 @@ public class SistemaCompras {
     // recebe a lista de um comprador
     public void receberLista(String compradorId, Map<String, Integer> itens) {
         try {
-            new Comprador(compradorId);
-            if (listas.containsKey(compradorId)) {
-                throw new EntradaInvalidaException("Comprador já enviou lista nesta rodada");
-            }
-            Map<String, Integer> copia = copiarItens(itens);
-            ListaCompras.validar(copia);
-            listas.put(compradorId, Collections.unmodifiableMap(copia));
+            registrarListaValida(compradorId, itens);
         } catch (EntradaInvalidaException e) {
             LogSeguro.aviso(LOGGER, "Lista de compras recusada: " + e.getMessage());
             throw e;
         }
+    }
+
+    private void registrarListaValida(String compradorId, Map<String, Integer> itens) {
+        Comprador comprador = new Comprador(compradorId);
+        if (listas.containsKey(comprador.id())) {
+            throw new EntradaInvalidaException("Comprador já enviou lista nesta rodada");
+        }
+        Map<String, Integer> copia = copiarItens(itens);
+        ListaCompras.validar(copia);
+        listas.put(comprador.id(), Collections.unmodifiableMap(copia));
     }
 
     private static Map<String, Integer> copiarItens(Map<String, Integer> itens) {
@@ -75,7 +82,7 @@ public class SistemaCompras {
         int lidos = 0;
         try {
             for (Map.Entry<String, Integer> item : itens.entrySet()) {
-                if (++lidos > 20) {
+                if (++lidos > MAX_ITENS_POR_LISTA) {
                     throw new EntradaInvalidaException("Lista inválida");
                 }
                 copia.put(item.getKey(), item.getValue());
