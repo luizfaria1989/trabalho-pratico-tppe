@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.After;
 import org.junit.Before;
@@ -107,10 +108,9 @@ public class PedidoRepositorioJdbcTest {
         String mercado = "Mercado ".repeat(100);          // 800 caracteres
         String protocolo = "PROTOCOLO-".repeat(30);       // 300 caracteres, e o id fica maior ainda
         BigDecimal alto = new BigDecimal("123456789012345678901234567890.99");
-        Pedido p = pedido("ana", mercado, protocolo);
-        p.getValoresPorSku().put("ARROZ-5KG", alto);
-        p.setSubtotal(alto);
-        p.setTotal(alto);
+        // frete zero: subtotal e total (calculados pelo Pedido) ficam iguais a alto
+        Pedido p = new Pedido(protocolo, "ana", mercado, Map.of("ARROZ-5KG", 2),
+                Map.of("ARROZ-5KG", alto), new BigDecimal("0.00"));
         repo.salvar(p);
 
         List<Pedido> lidos = repo.buscarPorComprador("ana");

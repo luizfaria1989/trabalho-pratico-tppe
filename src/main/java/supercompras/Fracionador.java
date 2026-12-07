@@ -142,20 +142,9 @@ final class Fracionador {
 
         List<Pedido> pedidos = new ArrayList<>();
         for (String comprador : new TreeMap<>(listas).keySet()) {
-            BigDecimal subtotal = fracionamento.subtotais().get(comprador);
-            BigDecimal freteDoComprador = fracionamento.fretes().get(comprador);
-
-            Pedido pedido = new Pedido();
-            pedido.setId(protocolo + "-" + comprador);
-            pedido.setCompradorId(comprador);
-            pedido.setMercado(mercado);
-            pedido.setProtocolo(protocolo);
-            pedido.setItens(new TreeMap<>(listas.get(comprador)));
-            pedido.setValoresPorSku(new TreeMap<>(fracionamento.valoresPorComprador().get(comprador)));
-            pedido.setSubtotal(subtotal);
-            pedido.setFrete(freteDoComprador);
-            pedido.setTotal(subtotal.add(freteDoComprador));
-            pedidos.add(pedido);
+            pedidos.add(new Pedido(protocolo, comprador, mercado, listas.get(comprador),
+                    fracionamento.valoresPorComprador().get(comprador),
+                    fracionamento.fretes().get(comprador)));
         }
 
         return new Resultado(List.copyOf(pedidos), fracionamento.totalLote());
