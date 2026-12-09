@@ -2,6 +2,15 @@
 #### FCTE - Faculdade de Ciencia e Tecnologia em Engenharias
 #### FGA-0242 - Tecnicas de Programacao para Plataformas Emergentes
 ---
+## Apresentação em vídeo
+
+**Grupo do Balacobaco** — entrega em vídeo, conforme a notícia da turma virtual de 08/12/2026.
+
+**Link:** https://youtu.be/4YB5-4g5w0w
+
+Todos os oito integrantes apresentam a própria área, seguindo os critérios da seção 9 deste enunciado. Inclui uma alteração feita durante a gravação, com o teste primeiro. O roteiro detalhado, com hashes e nomes de testes, está no [RELATORIO.md](RELATORIO.md).
+
+---
 
 # 1. O desafio
 
